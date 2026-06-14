@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: dispensalink-api-svc
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-type: "nlb"
+    service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+spec:
+  selector:
+    app: dispensalink-api
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000
+  type: LoadBalancer
+---
+# Internal ClusterIP for service-to-service communication
+apiVersion: v1
+kind: Service
+metadata:
+  name: dispensalink-api-internal
+spec:
+  selector:
+    app: dispensalink-api
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP

@@ -1,0 +1,83 @@
+# DispensaLink API — Kubernetes Deployment
+# HPA scales from 10 to 200 pods based on CPU/RPS
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dispensalink-api
+  labels:
+    app: dispensalink-api
+    version: "2.0"
+spec:
+  replicas: 20                    # Base replicas — HPA adjusts dynamically
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 5
+      maxUnavailable: 0           # Zero-downtime deploys
+  selector:
+    matchLabels:
+      app: dispensalink-api
+  template:
+    metadata:
+      labels:
+        app: dispensalink-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      affinity:
+        podAntiAffinity:           # Spread pods across AZs
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: dispensalink-api
+                topologyKey: topology.kubernetes.io/zone
+      containers:
+        - name: api
+          image: dispensalink/api:2.0.0
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: "500m"         # 0.5 CPU per pod
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"        # Burst up to 2 CPU
+              memory: "1Gi"
+          env:
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: dispensalink-secrets
+                  key: secret-key
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: dispensalink-secrets
+                  key: database-url
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: dispensalink-secrets
+                  key: redis-url
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]   # Graceful drain

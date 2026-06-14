@@ -1,0 +1,51 @@
+# Redis Cluster StatefulSet — 3 primary + 3 replica = 6 nodes
+# Each node handles ~1.6M ops/sec → 10M aggregate
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis-cluster
+spec:
+  serviceName: redis-cluster
+  replicas: 6
+  selector:
+    matchLabels:
+      app: redis-cluster
+  template:
+    metadata:
+      labels:
+        app: redis-cluster
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          command:
+            - redis-server
+            - --cluster-enabled yes
+            - --cluster-config-file /data/nodes.conf
+            - --cluster-node-timeout 5000
+            - --appendonly yes
+            - --maxmemory 8gb
+            - --maxmemory-policy allkeys-lru
+            - --save ""           # Disable RDB snapshots for cache workload
+          ports:
+            - containerPort: 6379
+            - containerPort: 16379  # Cluster bus
+          resources:
+            requests:
+              memory: "8Gi"
+              cpu: "1000m"
+            limits:
+              memory: "10Gi"
+              cpu: "2000m"
+          volumeMounts:
+            - name: redis-data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: redis-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: gp3
+        resources:
+          requests:
+            storage: 20Gi

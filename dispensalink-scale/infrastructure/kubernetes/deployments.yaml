@@ -1,0 +1,113 @@
+# DispensaLink ZW — Kubernetes Deployments
+# Configured for 10M concurrent users with HPA auto-scaling
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth-service
+  namespace: dispensalink
+  labels: { app: auth-service, tier: backend }
+spec:
+  replicas: 5
+  selector:
+    matchLabels: { app: auth-service }
+  template:
+    metadata:
+      labels: { app: auth-service }
+    spec:
+      containers:
+        - name: auth-service
+          image: dispensalink/auth-service:latest
+          ports: [{ containerPort: 8001 }]
+          env:
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: database-url } } }
+            - { name: REDIS_URL,    valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: redis-url } } }
+            - { name: JWT_SECRET,   valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: jwt-secret } } }
+          resources:
+            requests: { cpu: 250m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          livenessProbe:
+            httpGet: { path: /health, port: 8001 }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /health, port: 8001 }
+            initialDelaySeconds: 5
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: medicine-service
+  namespace: dispensalink
+spec:
+  replicas: 10                     # Read-heavy — start higher
+  selector:
+    matchLabels: { app: medicine-service }
+  template:
+    metadata:
+      labels: { app: medicine-service }
+    spec:
+      containers:
+        - name: medicine-service
+          image: dispensalink/medicine-service:latest
+          ports: [{ containerPort: 8002 }]
+          env:
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: database-url } } }
+            - { name: REDIS_URL,    valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: redis-url } } }
+            - { name: JWT_SECRET,   valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: jwt-secret } } }
+          resources:
+            requests: { cpu: 250m, memory: 128Mi }
+            limits:   { cpu: 1000m, memory: 512Mi }
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triage-service
+  namespace: dispensalink
+spec:
+  replicas: 20                     # Write-heavy — highest replica count
+  selector:
+    matchLabels: { app: triage-service }
+  template:
+    metadata:
+      labels: { app: triage-service }
+    spec:
+      containers:
+        - name: triage-service
+          image: dispensalink/triage-service:latest
+          ports: [{ containerPort: 8003 }]
+          env:
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: database-url } } }
+            - { name: REDIS_URL,    valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: redis-url } } }
+            - { name: JWT_SECRET,   valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: jwt-secret } } }
+          resources:
+            requests: { cpu: 500m, memory: 256Mi }
+            limits:   { cpu: 2000m, memory: 1Gi }
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sync-service
+  namespace: dispensalink
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: sync-service }
+  template:
+    metadata:
+      labels: { app: sync-service }
+    spec:
+      containers:
+        - name: sync-service
+          image: dispensalink/sync-service:latest
+          ports: [{ containerPort: 8004 }]
+          env:
+            - { name: DATABASE_URL, valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: database-url } } }
+            - { name: REDIS_URL,    valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: redis-url } } }
+            - { name: JWT_SECRET,   valueFrom: { secretKeyRef: { name: dispensalink-secrets, key: jwt-secret } } }
+          resources:
+            requests: { cpu: 250m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }

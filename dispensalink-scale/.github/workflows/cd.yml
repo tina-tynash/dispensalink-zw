@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# DispensaLink ZW — CD Pipeline
+# Deploys to staging on merge to develop; production on merge to main.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: CD
+
+on:
+  push:
+    branches: ["main", "develop"]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository_owner }}/dispensalink
+
+jobs:
+
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop'
+    environment: staging
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy to staging server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.STAGING_HOST }}
+          username: ${{ secrets.STAGING_USER }}
+          key: ${{ secrets.STAGING_SSH_KEY }}
+          script: |
+            cd /opt/dispensalink
+            git pull origin develop
+            docker compose -f docker-compose.yml pull
+            docker compose -f docker-compose.yml up -d --no-build
+            echo "Staging deployed: $(date)"
+
+      - name: Run smoke test against staging
+        run: |
+          sleep 15
+          curl -sf https://staging.api.dispensalink.co.zw/health \
+            || (echo "Staging health check failed" && exit 1)
+          echo "✅ Staging healthy"
+
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: v1.29.0
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG }}" > ~/.kube/config
+
+      - name: Update image tags in Kubernetes
+        run: |
+          for svc in auth_service medicine_service triage_service sync_service; do
+            kubectl set image deployment/${svc/-/_} \
+              ${svc}=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-${svc}:${{ github.sha }} \
+              -n dispensalink
+          done
+
+      - name: Wait for rollout
+        run: |
+          for deploy in auth-service medicine-service triage-service sync-service; do
+            echo "Waiting for $deploy..."
+            kubectl rollout status deployment/$deploy -n dispensalink --timeout=300s
+          done
+
+      - name: Production smoke test
+        run: |
+          sleep 10
+          curl -sf https://api.dispensalink.co.zw/health \
+            || (echo "Production health check failed" && exit 1)
+          echo "✅ Production healthy — SHA ${{ github.sha }}"
+
+      - name: Notify on failure
+        if: failure()
+        run: echo "::error::Production deploy FAILED. Rolling back..."
+
+      - name: Rollback on failure
+        if: failure()
+        run: |
+          for deploy in auth-service medicine-service triage-service sync-service; do
+            kubectl rollout undo deployment/$deploy -n dispensalink
+          done

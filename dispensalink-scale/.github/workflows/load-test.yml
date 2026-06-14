@@ -1,0 +1,87 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# DispensaLink ZW — Load Test Pipeline
+# Runs Locust against staging every Sunday at 02:00 UTC.
+# Also triggered manually via workflow_dispatch.
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: Load Test
+
+on:
+  schedule:
+    - cron: "0 2 * * 0"     # Every Sunday 02:00 UTC
+  workflow_dispatch:
+    inputs:
+      users:
+        description: "Number of concurrent users"
+        required: true
+        default: "1000"
+      duration:
+        description: "Test duration (e.g. 2m, 5m)"
+        required: true
+        default: "2m"
+      target:
+        description: "Target URL"
+        required: true
+        default: "https://staging.api.dispensalink.co.zw"
+
+jobs:
+  load-test:
+    name: Locust load test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Locust
+        run: pip install locust
+
+      - name: Run load test
+        run: |
+          USERS="${{ github.event.inputs.users || '1000' }}"
+          DURATION="${{ github.event.inputs.duration || '2m' }}"
+          TARGET="${{ github.event.inputs.target || 'https://staging.api.dispensalink.co.zw' }}"
+
+          locust \
+            -f load_testing/locustfile.py \
+            --host "$TARGET" \
+            --users "$USERS" \
+            --spawn-rate 50 \
+            --run-time "$DURATION" \
+            --headless \
+            --html load_testing/report.html \
+            --csv load_testing/results \
+            --exit-code-on-error 1
+
+      - name: Check failure rate
+        run: |
+          python3 << 'PY'
+          import csv
+          with open("load_testing/results_stats.csv") as f:
+              rows = list(csv.DictReader(f))
+          for row in rows:
+              if row["Name"] == "Aggregated":
+                  failures = int(row.get("Failure Count", 0))
+                  total    = int(row.get("Request Count", 1))
+                  rate     = failures / total * 100
+                  p99      = float(row.get("99%", 0))
+                  rps      = float(row.get("Requests/s", 0))
+                  print(f"Total requests : {total}")
+                  print(f"Failure rate   : {rate:.2f}%")
+                  print(f"p99 latency    : {p99:.0f}ms")
+                  print(f"Requests/sec   : {rps:.0f}")
+                  assert rate < 1.0,  f"FAIL: failure rate {rate:.2f}% > 1%"
+                  assert p99  < 2000, f"FAIL: p99 latency {p99:.0f}ms > 2000ms"
+                  print("✅ All thresholds passed")
+          PY
+
+      - name: Upload load test report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-test-report-${{ github.run_id }}
+          path: load_testing/report.html
+          retention-days: 30

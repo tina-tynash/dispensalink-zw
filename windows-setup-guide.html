@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>DispensaLink ZW — Windows Setup Guide</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#085041;--teal-m:#1D9E75;--teal-l:#E1F5EE;
+  --amber:#BA7517;--amber-l:#FAEEDA;
+  --red:#A32D2D;--red-l:#FCEBEB;
+  --blue:#185FA5;--blue-l:#E6F1FB;
+  --gray:#5F5E5A;--gray-l:#F1EFE8;--gray-ll:#F8F7F4;
+  --white:#fff;--black:#1A1A17;
+  --mono:'Consolas','Courier New',monospace;
+  --sans:'Segoe UI',system-ui,sans-serif;
+}
+body{font-family:var(--sans);background:var(--gray-ll);color:var(--black);line-height:1.6}
+a{color:var(--teal);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* ── Header ── */
+header{background:linear-gradient(135deg,#042E22,var(--teal));padding:32px 24px 28px;color:#fff}
+header h1{font-size:1.6rem;font-weight:700;letter-spacing:-.3px;margin-bottom:4px}
+header p{opacity:.75;font-size:.9rem}
+.header-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hpill{background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);padding:4px 14px;
+  border-radius:20px;font-size:.775rem;font-weight:500;cursor:pointer;border:none;
+  font-family:var(--sans);transition:background .15s}
+.hpill:hover,.hpill.active{background:rgba(255,255,255,.25)}
+
+/* ── Layout ── */
+.container{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+
+/* ── Progress bar ── */
+.progress-wrap{background:#fff;border:1px solid #E0E0DA;border-radius:12px;
+  padding:16px 20px;margin-bottom:28px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.progress-label{font-size:.8rem;font-weight:600;color:var(--gray);margin-bottom:10px}
+.progress-track{height:6px;background:#E0E0DA;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--teal-m));
+  border-radius:3px;transition:width .4s ease;width:0%}
+.step-dots{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.sdot{width:28px;height:28px;border-radius:50%;border:2px solid #E0E0DA;background:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;
+  color:var(--gray);cursor:pointer;transition:all .2s}
+.sdot.done{background:var(--teal);border-color:var(--teal);color:#fff}
+.sdot.active{background:var(--teal-l);border-color:var(--teal-m);color:var(--teal)}
+
+/* ── Phase card ── */
+.phase{display:none;animation:fadeIn .25s ease}
+.phase.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.phase-header{display:flex;align-items:flex-start;gap:14px;margin-bottom:20px}
+.phase-num{width:44px;height:44px;border-radius:50%;background:var(--teal);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;
+  font-weight:700;flex-shrink:0}
+.phase-title{font-size:1.2rem;font-weight:700;color:var(--black);line-height:1.3}
+.phase-sub{font-size:.85rem;color:var(--gray);margin-top:3px}
+
+/* ── Steps ── */
+.step{background:#fff;border:1px solid #E8E6E0;border-radius:12px;
+  margin-bottom:14px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.step-head{padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;
+  user-select:none}
+.step-head:hover{background:var(--gray-ll)}
+.step-num{width:26px;height:26px;border-radius:50%;background:var(--teal-l);
+  color:var(--teal);font-size:.75rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step-num.done{background:var(--teal);color:#fff}
+.step-title{font-size:.9375rem;font-weight:600;flex:1}
+.step-toggle{font-size:.75rem;color:var(--gray);transition:transform .2s}
+.step-body{padding:0 16px 16px;display:none}
+.step-body.open{display:block}
+
+/* ── Code blocks ── */
+.code-wrap{position:relative;margin:10px 0}
+.code-label{font-size:.7rem;font-weight:600;color:var(--gray);text-transform:uppercase;
+  letter-spacing:.5px;margin-bottom:4px}
+pre{background:#0F1A16;color:#A8D5C0;font-family:var(--mono);font-size:.825rem;
+  padding:14px 16px;border-radius:8px;overflow-x:auto;line-height:1.7;white-space:pre}
+.copy-btn{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.12);
+  color:rgba(255,255,255,.8);border:none;border-radius:6px;padding:4px 10px;
+  font-size:.7rem;cursor:pointer;font-family:var(--sans);transition:background .15s}
+.copy-btn:hover{background:rgba(255,255,255,.22)}
+.copy-btn.copied{background:var(--teal-m);color:#fff}
+
+/* ── Note boxes ── */
+.note{padding:10px 14px;border-radius:8px;font-size:.825rem;line-height:1.55;
+  margin:10px 0;display:flex;gap:9px;align-items:flex-start}
+.note-icon{flex-shrink:0;margin-top:1px;font-size:15px}
+.note-info{background:var(--blue-l);border:1px solid #B5D4F4;color:var(--blue)}
+.note-warn{background:var(--amber-l);border:1px solid #FAC775;color:#633806}
+.note-danger{background:var(--red-l);border:1px solid #F09595;color:var(--red)}
+.note-success{background:var(--teal-l);border:1px solid var(--teal-m);color:var(--teal)}
+
+/* ── Inline code ── */
+code{background:#E8F5EE;color:var(--teal);padding:1px 6px;border-radius:4px;
+  font-family:var(--mono);font-size:.85em}
+
+/* ── Check items ── */
+.checklist{list-style:none;margin:10px 0}
+.checklist li{display:flex;gap:10px;padding:6px 0;font-size:.875rem;
+  border-bottom:1px solid #F0EEE8;align-items:flex-start}
+.checklist li:last-child{border-bottom:none}
+.check-box{width:18px;height:18px;border-radius:4px;border:1.5px solid #C8C6C0;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
+  flex-shrink:0;margin-top:1px;transition:all .15s}
+.check-box.checked{background:var(--teal);border-color:var(--teal);color:#fff}
+
+/* ── Screenshot boxes ── */
+.screenshot-box{border:2px dashed #C8C6C0;border-radius:8px;padding:16px;
+  text-align:center;background:var(--gray-ll);margin:10px 0;font-size:.825rem;color:var(--gray)}
+.screenshot-box strong{display:block;margin-bottom:4px;color:var(--black)}
+
+/* ── Nav buttons ── */
+.nav-row{display:flex;justify-content:space-between;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{padding:10px 22px;border-radius:8px;font-size:.9rem;font-weight:600;
+  cursor:pointer;border:none;font-family:var(--sans);transition:all .15s}
+.btn-primary{background:var(--teal);color:#fff}
+.btn-primary:hover{background:#0F6E56;transform:translateY(-1px)}
+.btn-secondary{background:#fff;color:var(--teal);border:1.5px solid var(--teal-m)}
+.btn-secondary:hover{background:var(--teal-l)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ── Download card ── */
+.dl-card{background:linear-gradient(135deg,var(--teal-l),#D0EFE4);border:1px solid var(--teal-m);
+  border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:14px;margin:10px 0}
+.dl-icon{font-size:2rem;flex-shrink:0}
+.dl-name{font-size:.9375rem;font-weight:600;color:var(--teal)}
+.dl-size{font-size:.775rem;color:var(--gray);margin-top:2px}
+
+/* ── Table ── */
+table{width:100%;border-collapse:collapse;font-size:.85rem;margin:10px 0}
+th{background:var(--teal);color:#fff;padding:8px 12px;text-align:left;font-weight:600}
+td{padding:8px 12px;border-bottom:1px solid #F0EEE8}
+tr:nth-child(even) td{background:var(--gray-ll)}
+
+/* ── Final success ── */
+.success-card{background:linear-gradient(135deg,#042E22,var(--teal));
+  border-radius:16px;padding:28px;text-align:center;color:#fff;margin-top:8px}
+.success-icon{font-size:3rem;margin-bottom:12px}
+.success-card h2{font-size:1.4rem;font-weight:700;margin-bottom:8px}
+.success-card p{opacity:.8;font-size:.9rem;margin-bottom:16px}
+.success-links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.success-link{background:rgba(255,255,255,.15);color:#fff;padding:8px 18px;
+  border-radius:20px;font-size:.825rem;font-weight:500;text-decoration:none}
+.success-link:hover{background:rgba(255,255,255,.25);text-decoration:none}
+
+@media(max-width:500px){
+  header{padding:24px 16px}
+  header h1{font-size:1.3rem}
+  .phase-num{width:36px;height:36px;font-size:.9rem}
+  .phase-title{font-size:1rem}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 DispensaLink ZW — Windows Setup Guide</h1>
+  <p>Complete step-by-step: Install tools → Build project → Push to GitHub → Deploy live</p>
+  <div class="header-pills">
+    <button class="hpill active" onclick="jumpPhase(0)">Phase 1: Install</button>
+    <button class="hpill" onclick="jumpPhase(1)">Phase 2: Project</button>
+    <button class="hpill" onclick="jumpPhase(2)">Phase 3: Git & Push</button>
+    <button class="hpill" onclick="jumpPhase(3)">Phase 4: Deploy</button>
+    <button class="hpill" onclick="jumpPhase(4)">Phase 5: Test</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-label">Overall progress — <span id="progress-text">0 of 5 phases complete</span></div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="step-dots" id="step-dots"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       PHASE 1: INSTALL TOOLS
+  ══════════════════════════════════════ -->
+  <div class="phase active" id="phase-0">
+    <div class="phase-header">
+      <div class="phase-num">1</div>
+      <div>
+        <div class="phase-title">Install required tools on Windows</div>
+        <div class="phase-sub">Git, Python, VS Code — one-time setup</div>
+      </div>
+    </div>
+
+    <div class="note note-info"><span class="note-icon">ℹ️</span>
+      <span>Do each step in order. All tools are free. Total install time: ~10 minutes.</span>
+    </div>
+
+    <!-- Step 1.1 -->
+    <div class="step" id="s1">
+      <div class="step-head" onclick="toggleStep('s1')">
+        <div class="step-num" id="sn1">1</div>
+        <div class="step-title">Install Git for Windows</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Git is the version control tool that pushes your code to GitHub.</p>
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2">
+          <li>Go to <a href="https://git-scm.com/download/win" target="_blank"><strong>git-scm.com/download/win</strong></a></li>
+          <li>Click <strong>"64-bit Git for Windows Setup"</strong> — download starts automatically</li>
+          <li>Run the installer (<code>Git-2.x.x-64-bit.exe</code>)</li>
+          <li>Click <strong>Next</strong> through all screens — keep all defaults</li>
+          <li>On the screen "Adjusting your PATH environment" — choose <strong>"Git from the command line and also from 3rd-party software"</strong></li>
+          <li>Click <strong>Install</strong>, then <strong>Finish</strong></li>
+        </ol>
+        <div class="note note-success" style="margin-top:12px"><span class="note-icon">✅</span>
+          <span><strong>Verify it worked:</strong> Press <code>Win + R</code>, type <code>cmd</code>, press Enter. In the black window type:<br>
+          <code>git --version</code><br>
+          You should see something like: <code>git version 2.45.0.windows.1</code></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1.2 -->
+    <div class="step" id="s2">
+      <div class="step-head" onclick="toggleStep('s2')">
+        <div class="step-num" id="sn2">2</div>
+        <div class="step-title">Install Python 3.12</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Python runs the backend services and local development server.</p>
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2">
+          <li>Go to <a href="https://www.python.org/downloads/" target="_blank"><strong>python.org/downloads</strong></a></li>
+          <li>Click the yellow <strong>"Download Python 3.12.x"</strong> button</li>
+          <li>Run the installer</li>
+          <li>⚠️ <strong>IMPORTANT:</strong> On the first screen, tick <strong>"Add Python to PATH"</strong> at the bottom</li>
+          <li>Click <strong>"Install Now"</strong></li>
+          <li>Click <strong>"Close"</strong> when done</li>
+        </ol>
+        <div class="note note-warn"><span class="note-icon">⚠️</span>
+          <span>If you forget to tick "Add Python to PATH", uninstall and reinstall with that box ticked. It won't work otherwise.</span>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span><strong>Verify:</strong> Open a new Command Prompt and type:<br>
+          <code>python --version</code><br>
+          Should show: <code>Python 3.12.x</code></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1.3 -->
+    <div class="step" id="s3">
+      <div class="step-head" onclick="toggleStep('s3')">
+        <div class="step-num" id="sn3">3</div>
+        <div class="step-title">Install Visual Studio Code (code editor)</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">VS Code is where you edit your project files.</p>
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2">
+          <li>Go to <a href="https://code.visualstudio.com/" target="_blank"><strong>code.visualstudio.com</strong></a></li>
+          <li>Click the blue <strong>"Download for Windows"</strong> button</li>
+          <li>Run <code>VSCodeSetup-x64-1.x.x.exe</code></li>
+          <li>Accept the licence, click <strong>Next</strong> through all screens</li>
+          <li>Tick <strong>"Add to PATH"</strong> and <strong>"Open with Code"</strong> options if shown</li>
+          <li>Click <strong>Install</strong>, then <strong>Finish</strong></li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Step 1.4 -->
+    <div class="step" id="s4">
+      <div class="step-head" onclick="toggleStep('s4')">
+        <div class="step-num" id="sn4">4</div>
+        <div class="step-title">Configure Git with your name and email</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Git needs to know who you are for commit history. Open Command Prompt (<code>Win+R</code> → <code>cmd</code>) and run:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt</div>
+          <pre>git config --global user.name "Your Full Name"
+git config --global user.email "your@email.com"
+git config --global init.defaultBranch main</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-info"><span class="note-icon">ℹ️</span>
+          <span>Replace <code>Your Full Name</code> and <code>your@email.com</code> with the same email you'll use for your GitHub account.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 1.5 -->
+    <div class="step" id="s5">
+      <div class="step-head" onclick="toggleStep('s5')">
+        <div class="step-num" id="sn5">5</div>
+        <div class="step-title">Create a GitHub account</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2">
+          <li>Go to <a href="https://github.com/signup" target="_blank"><strong>github.com/signup</strong></a></li>
+          <li>Enter your email, create a password, choose a username</li>
+          <li>Verify your email address</li>
+          <li>You now have a GitHub account — your repos will live at <code>github.com/YOUR-USERNAME</code></li>
+        </ol>
+        <div class="note note-warn"><span class="note-icon">⚠️</span>
+          <span>Remember your GitHub username — you'll need it in every command below.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" disabled>← Previous</button>
+      <button class="btn btn-primary" onclick="nextPhase(0)">Phase 2: Set up the project →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       PHASE 2: SET UP PROJECT
+  ══════════════════════════════════════ -->
+  <div class="phase" id="phase-1">
+    <div class="phase-header">
+      <div class="phase-num">2</div>
+      <div>
+        <div class="phase-title">Download and set up the project</div>
+        <div class="phase-sub">Get the files, create the folder structure</div>
+      </div>
+    </div>
+
+    <!-- Step 2.1 -->
+    <div class="step" id="s6">
+      <div class="step-head" onclick="toggleStep('s6')">
+        <div class="step-num" id="sn6">1</div>
+        <div class="step-title">Download all project files from this guide</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:12px">Download these three files from the Claude conversation above. Click the download button on each:</p>
+        <div class="dl-card"><div class="dl-icon">🌐</div><div><div class="dl-name">dispensalink-zw-app.html</div><div class="dl-size">~70 KB · The complete web application with 2FA login</div></div></div>
+        <div class="dl-card"><div class="dl-icon">📦</div><div><div class="dl-name">dispensalink-scale-final.tar.gz</div><div class="dl-size">~84 KB · Python backend microservices + CI/CD</div></div></div>
+        <div class="dl-card"><div class="dl-icon">📄</div><div><div class="dl-name">DispensaLink_ZW_Full_Specification.docx</div><div class="dl-size">~200 KB · Full clinical and technical specification</div></div></div>
+        <div class="note note-info"><span class="note-icon">ℹ️</span>
+          <span>All three files will likely land in your <code>Downloads</code> folder (<code>C:\Users\YourName\Downloads</code>)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2.2 -->
+    <div class="step" id="s7">
+      <div class="step-head" onclick="toggleStep('s7')">
+        <div class="step-num" id="sn7">2</div>
+        <div class="step-title">Create the project folder</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Open Command Prompt (<code>Win+R</code> → type <code>cmd</code> → Enter) and run these commands one at a time:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — create folder</div>
+          <pre>cd %USERPROFILE%\Documents
+mkdir dispensalink-zw
+cd dispensalink-zw</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Now create the sub-folders:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — create sub-folders</div>
+          <pre>mkdir docs
+mkdir backend
+mkdir frontend
+mkdir .github\workflows</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>You now have a folder at <code>C:\Users\YourName\Documents\dispensalink-zw\</code></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2.3 -->
+    <div class="step" id="s8">
+      <div class="step-head" onclick="toggleStep('s8')">
+        <div class="step-num" id="sn8">3</div>
+        <div class="step-title">Copy the downloaded files into the project folder</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">In Command Prompt, copy each file:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — copy files</div>
+          <pre>copy %USERPROFILE%\Downloads\dispensalink-zw-app.html frontend\index.html
+copy %USERPROFILE%\Downloads\DispensaLink_ZW_Full_Specification.docx docs\
+copy %USERPROFILE%\Downloads\dispensalink-scale-final.tar.gz .</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Now extract the backend archive. Python has a built-in tool for this:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — extract backend</div>
+          <pre>python -c "import tarfile; tarfile.open('dispensalink-scale-final.tar.gz').extractall('.')"</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>You should now see a <code>dispensalink-scale</code> folder appear inside your project folder.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2.4 -->
+    <div class="step" id="s9">
+      <div class="step-head" onclick="toggleStep('s9')">
+        <div class="step-num" id="sn9">4</div>
+        <div class="step-title">Create README.md</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Create a README file — GitHub displays this on your repo's homepage:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — create README</div>
+          <pre>echo # DispensaLink ZW > README.md
+echo. >> README.md
+echo OTC Dispensary Assistant for Zimbabwe >> README.md
+echo. >> README.md
+echo A production-ready web application with 2FA login, >> README.md
+echo symptom triage, OTC medicine reference, and counselling tools. >> README.md
+echo. >> README.md
+echo ## Live demo >> README.md
+echo https://YOUR-USERNAME.github.io/dispensalink-zw >> README.md</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2.5 -->
+    <div class="step" id="s10">
+      <div class="step-head" onclick="toggleStep('s10')">
+        <div class="step-num" id="sn10">5</div>
+        <div class="step-title">Run the app locally to confirm it works</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Before pushing to GitHub, test the app runs on your machine:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — start local server</div>
+          <pre>cd %USERPROFILE%\Documents\dispensalink-zw\frontend
+python -m http.server 8080</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Now open your browser and go to:</p>
+        <div class="code-wrap">
+          <pre>http://localhost:8080</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>You should see the DispensaLink ZW login screen. Try logging in with:<br>
+          Email: <code>admin@dispensalink.co.zw</code><br>
+          Password: <code>Admin@2025!</code><br>
+          Then scan the QR code with Google Authenticator.</span>
+        </div>
+        <div class="note note-info"><span class="note-icon">ℹ️</span>
+          <span>To stop the server: go back to Command Prompt and press <code>Ctrl + C</code></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevPhase(1)">← Phase 1: Install tools</button>
+      <button class="btn btn-primary" onclick="nextPhase(1)">Phase 3: Git and push →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       PHASE 3: GIT AND PUSH
+  ══════════════════════════════════════ -->
+  <div class="phase" id="phase-2">
+    <div class="phase-header">
+      <div class="phase-num">3</div>
+      <div>
+        <div class="phase-title">Initialise Git and push to GitHub</div>
+        <div class="phase-sub">Create repo → connect → push all files</div>
+      </div>
+    </div>
+
+    <!-- Step 3.1 -->
+    <div class="step" id="s11">
+      <div class="step-head" onclick="toggleStep('s11')">
+        <div class="step-num" id="sn11">1</div>
+        <div class="step-title">Create a new GitHub repository</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2.2">
+          <li>Open your browser and go to <a href="https://github.com/new" target="_blank"><strong>github.com/new</strong></a></li>
+          <li>In <strong>"Repository name"</strong> type: <code>dispensalink-zw</code></li>
+          <li>Set to <strong>Public</strong> (required for free GitHub Pages)</li>
+          <li>⚠️ Do <strong>NOT</strong> tick "Add a README file" — you already have one</li>
+          <li>⚠️ Do <strong>NOT</strong> tick "Add .gitignore" or "Choose a licence" yet</li>
+          <li>Click the green <strong>"Create repository"</strong> button</li>
+          <li>GitHub shows a page with setup instructions — keep this page open</li>
+          <li>Copy the URL shown — it looks like: <code>https://github.com/YOUR-USERNAME/dispensalink-zw.git</code></li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Step 3.2 -->
+    <div class="step" id="s12">
+      <div class="step-head" onclick="toggleStep('s12')">
+        <div class="step-num" id="sn12">2</div>
+        <div class="step-title">Create a Personal Access Token (your GitHub password for Git)</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="note note-warn"><span class="note-icon">⚠️</span>
+          <span>GitHub no longer accepts your account password for <code>git push</code>. You need a Personal Access Token (PAT) instead.</span>
+        </div>
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2.2;margin-top:10px">
+          <li>Go to <a href="https://github.com/settings/tokens/new" target="_blank"><strong>github.com/settings/tokens/new</strong></a></li>
+          <li>In <strong>"Note"</strong> type: <code>dispensalink-zw token</code></li>
+          <li>In <strong>"Expiration"</strong> choose <code>90 days</code></li>
+          <li>Under <strong>"Select scopes"</strong> tick the <code>repo</code> checkbox (top of the list)</li>
+          <li>Scroll down and click <strong>"Generate token"</strong></li>
+          <li>⚠️ Copy the token immediately — it starts with <code>ghp_</code> — you will NOT see it again</li>
+          <li>Save it somewhere safe (Notepad, phone notes etc.)</li>
+        </ol>
+        <div class="note note-info"><span class="note-icon">ℹ️</span>
+          <span>When Git asks for your password, paste this token. Your username is still your GitHub username.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3.3 -->
+    <div class="step" id="s13">
+      <div class="step-head" onclick="toggleStep('s13')">
+        <div class="step-num" id="sn13">3</div>
+        <div class="step-title">Initialise Git in your project folder</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Open Command Prompt and navigate to your project:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt</div>
+          <pre>cd %USERPROFILE%\Documents\dispensalink-zw</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Initialise git:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — initialise git</div>
+          <pre>git init</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>You should see: <code>Initialized empty Git repository in C:\Users\...\dispensalink-zw\.git\</code></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3.4 -->
+    <div class="step" id="s14">
+      <div class="step-head" onclick="toggleStep('s14')">
+        <div class="step-num" id="sn14">4</div>
+        <div class="step-title">Create a .gitignore file</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">This tells Git which files NOT to upload (passwords, temp files etc.):</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt</div>
+          <pre>(echo __pycache__/ && echo *.py[cod] && echo .env && echo *.env.local && echo .venv/ && echo venv/ && echo *.log && echo *.db && echo .DS_Store && echo node_modules/ && echo dist/ && echo *.tar.gz) > .gitignore</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3.5 -->
+    <div class="step" id="s15">
+      <div class="step-head" onclick="toggleStep('s15')">
+        <div class="step-num" id="sn15">5</div>
+        <div class="step-title">Add all files and make first commit</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — stage all files</div>
+          <pre>git add .</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Check what was staged (optional but recommended):</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — check what's staged</div>
+          <pre>git status</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Create your first commit:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — first commit</div>
+          <pre>git commit -m "feat: DispensaLink ZW — full app with 2FA login and OTC triage engine"</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>You should see a list of files committed with a message like:<br>
+          <code>[main (root-commit) abc1234] feat: DispensaLink ZW...</code></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3.6 -->
+    <div class="step" id="s16">
+      <div class="step-head" onclick="toggleStep('s16')">
+        <div class="step-num" id="sn16">6</div>
+        <div class="step-title">Connect to GitHub and push</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Replace <code>YOUR-USERNAME</code> with your actual GitHub username:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — connect to GitHub</div>
+          <pre>git remote add origin https://github.com/YOUR-USERNAME/dispensalink-zw.git
+git branch -M main
+git push -u origin main</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-warn"><span class="note-icon">🔐</span>
+          <span>Git will ask for your credentials in a pop-up window or in the terminal:<br>
+          <strong>Username:</strong> your GitHub username<br>
+          <strong>Password:</strong> paste your Personal Access Token (<code>ghp_xxxx...</code>)</span>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>Success looks like:<br>
+          <code>Enumerating objects: 25, done.</code><br>
+          <code>Writing objects: 100% (25/25), done.</code><br>
+          <code>Branch 'main' set up to track remote branch 'main' from 'origin'.</code><br><br>
+          Now go to <code>github.com/YOUR-USERNAME/dispensalink-zw</code> — your files are there!</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevPhase(2)">← Phase 2: Set up project</button>
+      <button class="btn btn-primary" onclick="nextPhase(2)">Phase 4: Deploy live →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       PHASE 4: DEPLOY (GITHUB PAGES)
+  ══════════════════════════════════════ -->
+  <div class="phase" id="phase-3">
+    <div class="phase-header">
+      <div class="phase-num">4</div>
+      <div>
+        <div class="phase-title">Deploy the web app live with GitHub Pages</div>
+        <div class="phase-sub">Free hosting — your app gets a public URL in 2 minutes</div>
+      </div>
+    </div>
+
+    <div class="note note-success"><span class="note-icon">🚀</span>
+      <span>GitHub Pages hosts static HTML files for free. Your app will be live at <code>https://YOUR-USERNAME.github.io/dispensalink-zw</code></span>
+    </div>
+
+    <!-- Step 4.1 -->
+    <div class="step" id="s17">
+      <div class="step-head" onclick="toggleStep('s17')">
+        <div class="step-num" id="sn17">1</div>
+        <div class="step-title">Make sure the HTML file is named index.html in frontend/</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">GitHub Pages serves <code>index.html</code> as the homepage. Check it:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt</div>
+          <pre>dir %USERPROFILE%\Documents\dispensalink-zw\frontend</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-info"><span class="note-icon">ℹ️</span>
+          <span>You should see <code>index.html</code> in that folder. If you see <code>dispensalink-zw-app.html</code> instead, rename it:</span>
+        </div>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — rename if needed</div>
+          <pre>ren %USERPROFILE%\Documents\dispensalink-zw\frontend\dispensalink-zw-app.html index.html</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4.2 -->
+    <div class="step" id="s18">
+      <div class="step-head" onclick="toggleStep('s18')">
+        <div class="step-num" id="sn18">2</div>
+        <div class="step-title">Create GitHub Actions workflow for automatic deployment</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">This file tells GitHub to deploy automatically every time you push:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — create workflow file</div>
+          <pre>cd %USERPROFILE%\Documents\dispensalink-zw
+(echo name: Deploy to GitHub Pages && echo. && echo on: && echo   push: && echo     branches: ["main"] && echo. && echo jobs: && echo   deploy: && echo     runs-on: ubuntu-latest && echo     permissions: && echo       contents: read && echo       pages: write && echo       id-token: write && echo     environment: && echo       name: github-pages && echo       url: ${{ steps.deployment.outputs.page_url }} && echo     steps: && echo       - uses: actions/checkout@v4 && echo       - uses: actions/configure-pages@v4 && echo       - uses: actions/upload-pages-artifact@v3 && echo         with: && echo           path: frontend/ && echo       - id: deployment && echo         uses: actions/deploy-pages@v4) > .github\workflows\deploy.yml</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-warn"><span class="note-icon">⚠️</span>
+          <span>If the above command is too complex to run, open VS Code instead: press <code>Ctrl+Shift+P</code>, type "New File", save it as <code>.github\workflows\deploy.yml</code> and paste the YAML below:</span>
+        </div>
+        <div class="code-wrap">
+          <div class="code-label">YAML to paste into .github/workflows/deploy.yml</div>
+          <pre>name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/
+      - id: deployment
+        uses: actions/deploy-pages@v4</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4.3 -->
+    <div class="step" id="s19">
+      <div class="step-head" onclick="toggleStep('s19')">
+        <div class="step-num" id="sn19">3</div>
+        <div class="step-title">Enable GitHub Pages in your repository settings</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2.2">
+          <li>Go to your repo on GitHub: <code>github.com/YOUR-USERNAME/dispensalink-zw</code></li>
+          <li>Click the <strong>Settings</strong> tab (top right of the repo)</li>
+          <li>In the left sidebar, click <strong>Pages</strong></li>
+          <li>Under <strong>"Source"</strong>, select <strong>"GitHub Actions"</strong></li>
+          <li>Click <strong>Save</strong></li>
+        </ol>
+        <div class="note note-info"><span class="note-icon">ℹ️</span>
+          <span>GitHub Actions is now allowed to deploy to Pages. The workflow will trigger on your next push.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4.4 -->
+    <div class="step" id="s20">
+      <div class="step-head" onclick="toggleStep('s20')">
+        <div class="step-num" id="sn20">4</div>
+        <div class="step-title">Commit the workflow file and push</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt</div>
+          <pre>cd %USERPROFILE%\Documents\dispensalink-zw
+git add .github\workflows\deploy.yml frontend\index.html
+git commit -m "feat: add GitHub Pages deployment workflow"
+git push</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>This push triggers the GitHub Actions workflow. Go to your repo → click the <strong>Actions</strong> tab → watch the <strong>"Deploy to GitHub Pages"</strong> job run (takes ~60 seconds).</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4.5 -->
+    <div class="step" id="s21">
+      <div class="step-head" onclick="toggleStep('s21')">
+        <div class="step-num" id="sn21">5</div>
+        <div class="step-title">Your app is live — get the URL</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2.2">
+          <li>Go to your repo → <strong>Settings</strong> → <strong>Pages</strong></li>
+          <li>You will see: <strong>"Your site is live at https://YOUR-USERNAME.github.io/dispensalink-zw"</strong></li>
+          <li>Click the URL — your app opens in the browser</li>
+          <li>Share this URL with anyone — it works on any device, anywhere in the world</li>
+        </ol>
+        <div class="note note-success"><span class="note-icon">🎉</span>
+          <span>Every time you make changes and run <code>git push</code>, the live site updates automatically within ~60 seconds.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevPhase(3)">← Phase 3: Git and push</button>
+      <button class="btn btn-primary" onclick="nextPhase(3)">Phase 5: Test everything →</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════
+       PHASE 5: TEST
+  ══════════════════════════════════════ -->
+  <div class="phase" id="phase-4">
+    <div class="phase-header">
+      <div class="phase-num">5</div>
+      <div>
+        <div class="phase-title">Test everything works end to end</div>
+        <div class="phase-sub">2FA login, triage, medicines, GitHub Actions CI</div>
+      </div>
+    </div>
+
+    <!-- Test 5.1 -->
+    <div class="step" id="s22">
+      <div class="step-head" onclick="toggleStep('s22')">
+        <div class="step-num" id="sn22">1</div>
+        <div class="step-title">Test 2FA login on the live site</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Open your live URL: <code>https://YOUR-USERNAME.github.io/dispensalink-zw</code></p>
+        <table>
+          <tr><th>Test</th><th>How</th><th>Expected result</th></tr>
+          <tr><td>Login with wrong password</td><td>Type anything in password field</td><td>Red error message appears</td></tr>
+          <tr><td>Login with correct credentials</td><td><code>admin@dispensalink.co.zw</code> / <code>Admin@2025!</code></td><td>QR code screen appears</td></tr>
+          <tr><td>Scan QR with Google Authenticator</td><td>Open Authenticator app → + → Scan QR</td><td>6-digit code appears in app</td></tr>
+          <tr><td>Enter wrong 6-digit code</td><td>Type 123456</td><td>Error: "Code incorrect or expired"</td></tr>
+          <tr><td>Enter correct code from app</td><td>Type the real code shown in your app</td><td>Dashboard loads ✅</td></tr>
+          <tr><td>Sign out and sign back in</td><td>Profile tab → Sign out → Login again</td><td>Asks for 6-digit code (no QR this time)</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Test 5.2 -->
+    <div class="step" id="s23">
+      <div class="step-head" onclick="toggleStep('s23')">
+        <div class="step-num" id="sn23">2</div>
+        <div class="step-title">Test the triage safety engine</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">Click the <strong>Triage</strong> tab and test these scenarios:</p>
+        <table>
+          <tr><th>Scenario</th><th>How to trigger</th><th>Expected result</th></tr>
+          <tr><td>✅ Self-care</td><td>Select "fever" + "headache", Adult, 2 days duration</td><td>Green card — OTC appropriate</td></tr>
+          <tr><td>🆘 Emergency</td><td>Select "chest pain"</td><td>Dark red card — EMERGENCY</td></tr>
+          <tr><td>🚨 Urgent</td><td>Select "fever", set Age to "Infant &lt;2yr"</td><td>Red card — Urgent referral</td></tr>
+          <tr><td>🚨 Duration</td><td>Select "cough", set duration to 14d</td><td>Red card — TB/pneumonia risk</td></tr>
+          <tr><td>⚠️ Pharmacist</td><td>Select anything, toggle Pregnant ON</td><td>Amber card — Pharmacist review</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Test 5.3 -->
+    <div class="step" id="s24">
+      <div class="step-head" onclick="toggleStep('s24')">
+        <div class="step-num" id="sn24">3</div>
+        <div class="step-title">Test medicines search and detail</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <ul class="checklist" id="checklist-med">
+          <li><div class="check-box" onclick="tick(this)"></div><span>Search for "paracetamol" — card appears</span></li>
+          <li><div class="check-box" onclick="tick(this)"></div><span>Click the card — dose, cautions, interactions expand</span></li>
+          <li><div class="check-box" onclick="tick(this)"></div><span>Filter by "GI" — only GI medicines shown</span></li>
+          <li><div class="check-box" onclick="tick(this)"></div><span>Search "ORS" — Electrolade/Rehidrat card appears</span></li>
+          <li><div class="check-box" onclick="tick(this)"></div><span>Clear search — all medicines return</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Test 5.4 -->
+    <div class="step" id="s25">
+      <div class="step-head" onclick="toggleStep('s25')">
+        <div class="step-num" id="sn25">4</div>
+        <div class="step-title">Check GitHub Actions CI passed</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <ol style="font-size:.875rem;padding-left:20px;line-height:2.2">
+          <li>Go to your GitHub repo</li>
+          <li>Click the <strong>Actions</strong> tab</li>
+          <li>You should see two workflows: <strong>"Deploy to GitHub Pages"</strong> and <strong>"CI"</strong></li>
+          <li>Both should show a green ✅ checkmark</li>
+          <li>Click <strong>"Deploy to GitHub Pages"</strong> to see the deployment log</li>
+          <li>Click <strong>"CI"</strong> to see lint, unit tests, and Docker build results</li>
+        </ol>
+        <div class="note note-info"><span class="note-icon">ℹ️</span>
+          <span>The CI pipeline runs 45 unit tests on the Python safety engine automatically on every push. If any test fails, the commit is marked red and you get an email from GitHub.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Test 5.5 — Make a change and push update -->
+    <div class="step" id="s26">
+      <div class="step-head" onclick="toggleStep('s26')">
+        <div class="step-num" id="sn26">5</div>
+        <div class="step-title">Make a change and push an update</div>
+        <span class="step-toggle">▼</span>
+      </div>
+      <div class="step-body">
+        <p style="font-size:.875rem;margin-bottom:10px">This proves the full workflow: edit → commit → push → auto-deploy. Open VS Code:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — open VS Code</div>
+          <pre>cd %USERPROFILE%\Documents\dispensalink-zw
+code .</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">In VS Code, open <code>frontend/index.html</code>. Find this line near the top of the <code>&lt;header&gt;</code>:</p>
+        <div class="code-wrap">
+          <div class="code-label">Find this line in index.html</div>
+          <pre>&lt;p&gt;OTC Counselling Assistant · Zimbabwe&lt;/p&gt;</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Change it to include your name, e.g.:</p>
+        <div class="code-wrap">
+          <div class="code-label">Change it to this</div>
+          <pre>&lt;p&gt;OTC Counselling Assistant · Zimbabwe · Built by Naxe&lt;/p&gt;</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <p style="font-size:.875rem;margin:10px 0">Save the file (<code>Ctrl+S</code>), then push:</p>
+        <div class="code-wrap">
+          <div class="code-label">Command Prompt — push update</div>
+          <pre>cd %USERPROFILE%\Documents\dispensalink-zw
+git add frontend\index.html
+git commit -m "update: add developer name to app header"
+git push</pre>
+          <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+        </div>
+        <div class="note note-success"><span class="note-icon">✅</span>
+          <span>Go to the Actions tab on GitHub — watch the deploy workflow run. In ~60 seconds, reload your live URL and see your change appear!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final success card -->
+    <div class="success-card">
+      <div class="success-icon">🎉</div>
+      <h2>DispensaLink ZW is live!</h2>
+      <p>Your app is deployed, your CI pipeline is running, and every push automatically updates the live site. The full system — 2FA login, safety engine, medicines reference, and counselling tools — is running at your GitHub Pages URL.</p>
+      <div class="success-links">
+        <a class="success-link" href="https://github.com" target="_blank">📁 Your GitHub repo</a>
+        <a class="success-link" href="#" onclick="alert('Replace YOUR-USERNAME with your GitHub username!')">🌐 Live site</a>
+        <a class="success-link" href="#" onclick="jumpPhase(0)">🔄 Restart guide</a>
+      </div>
+    </div>
+
+    <!-- Quick reference -->
+    <div style="margin-top:24px">
+      <div class="phase-title" style="margin-bottom:12px;font-size:1rem">📋 Quick reference — commands you'll use every day</div>
+      <div class="code-wrap">
+        <div class="code-label">Everyday Git workflow</div>
+        <pre># 1. Navigate to your project
+cd %USERPROFILE%\Documents\dispensalink-zw
+
+# 2. Check what changed
+git status
+
+# 3. Stage your changes
+git add .
+
+# 4. Commit with a message
+git commit -m "describe what you changed"
+
+# 5. Push to GitHub (auto-deploys the live site)
+git push
+
+# ─────────────────────────────────────────
+
+# Run the app locally
+cd frontend
+python -m http.server 8080
+# Open http://localhost:8080 in browser
+
+# ─────────────────────────────────────────
+
+# View commit history
+git log --oneline
+
+# Undo last commit (keeps files)
+git reset --soft HEAD~1
+
+# Pull latest from GitHub (if editing on another machine)
+git pull</pre>
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevPhase(4)">← Phase 4: Deploy</button>
+      <button class="btn btn-primary" disabled>✅ All done!</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+let completedPhases = new Set();
+const TOTAL = 5;
+
+function toggleStep(id){
+  const body = document.querySelector('#'+id+' .step-body');
+  const tog  = document.querySelector('#'+id+' .step-toggle');
+  const open = body.classList.toggle('open');
+  tog.style.transform = open ? 'rotate(180deg)' : '';
+}
+
+function copyCode(btn){
+  const pre = btn.previousElementSibling || btn.parentElement.querySelector('pre');
+  navigator.clipboard.writeText(pre.textContent).then(()=>{
+    btn.textContent = '✓ Copied!'; btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('copied'); },2000);
+  });
+}
+
+function tick(box){
+  box.classList.toggle('checked');
+  box.textContent = box.classList.contains('checked') ? '✓' : '';
+}
+
+function updateProgress(){
+  const pct = (completedPhases.size / TOTAL) * 100;
+  document.getElementById('progress-fill').style.width = pct+'%';
+  document.getElementById('progress-text').textContent =
+    completedPhases.size + ' of ' + TOTAL + ' phases complete';
+  document.querySelectorAll('.sdot').forEach((d,i)=>{
+    d.classList.toggle('done',   completedPhases.has(i));
+    d.classList.toggle('active', !completedPhases.has(i) && i === getCurrentPhase());
+  });
+}
+
+function getCurrentPhase(){
+  const active = document.querySelector('.phase.active');
+  return active ? parseInt(active.id.split('-')[1]) : 0;
+}
+
+function showPhase(n){
+  document.querySelectorAll('.phase').forEach(p=>p.classList.remove('active'));
+  document.getElementById('phase-'+n).classList.add('active');
+  document.querySelectorAll('.hpill').forEach((p,i)=>p.classList.toggle('active',i===n));
+  updateProgress();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function nextPhase(n){
+  completedPhases.add(n);
+  showPhase(n+1);
+}
+function prevPhase(n){ showPhase(n-1); }
+function jumpPhase(n){ showPhase(n); }
+
+// Build step dots
+function buildDots(){
+  const container = document.getElementById('step-dots');
+  const labels = ['Install','Project','Git & Push','Deploy','Test'];
+  labels.forEach((l,i)=>{
+    const d = document.createElement('div');
+    d.className = 'sdot' + (i===0?' active':'');
+    d.textContent = i+1;
+    d.title = 'Phase '+(i+1)+': '+l;
+    d.onclick = ()=>jumpPhase(i);
+    container.appendChild(d);
+  });
+}
+
+// Auto-open first step of active phase
+function autoOpenFirst(){
+  const active = document.querySelector('.phase.active');
+  if(active){
+    const first = active.querySelector('.step');
+    if(first && !first.querySelector('.step-body.open')){
+      first.querySelector('.step-body').classList.add('open');
+      const tog = first.querySelector('.step-toggle');
+      if(tog) tog.style.transform = 'rotate(180deg)';
+    }
+  }
+}
+
+buildDots();
+updateProgress();
+autoOpenFirst();
+</script>
+</body>
+</html>

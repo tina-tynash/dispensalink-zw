@@ -1,0 +1,52 @@
+# DispensaLink ZW — Python backend dependencies
+# Pin exact versions for reproducible production builds
+
+# Web framework
+fastapi==0.115.5
+uvicorn[standard]==0.32.1      # Uvicorn with uvloop + httptools for performance
+gunicorn==23.0.0               # Process manager in production
+
+# Database
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0                # Async PostgreSQL driver
+alembic==1.14.0                # DB migrations
+psycopg2-binary==2.9.10        # Sync driver for Alembic scripts
+
+# Settings and validation
+pydantic==2.10.2
+pydantic-settings==2.6.1
+pydantic[email]==2.10.2
+
+# Security
+python-jose[cryptography]==3.3.0   # JWT
+bcrypt==4.2.1                      # Password hashing
+passlib==1.7.4
+
+# Redis
+redis[hiredis]==5.2.0          # Async Redis with hiredis C parser
+aioredis==2.0.1
+
+# Kafka
+aiokafka==0.11.0               # Async Kafka producer/consumer
+
+# Task queue
+celery[redis]==5.4.0           # Background workers
+flower==2.0.1                  # Celery monitoring dashboard
+
+# HTTP client (for inter-service calls)
+httpx==0.28.0
+
+# Observability
+prometheus-fastapi-instrumentator==7.0.0
+sentry-sdk[fastapi]==2.19.0
+python-json-logger==3.2.0
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.24.0
+pytest-cov==6.0.0
+httpx==0.28.0                  # AsyncClient for test requests
+factory-boy==3.3.1
+
+# Dev tools
+python-dotenv==1.0.1

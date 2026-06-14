@@ -1,0 +1,265 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# DispensaLink ZW — CI Pipeline
+# Runs on every push and pull request.
+# Steps: lint → unit tests → integration tests → build Docker images → smoke test
+# ─────────────────────────────────────────────────────────────────────────────
+
+name: CI
+
+on:
+  push:
+    branches: ["main", "develop", "feature/**"]
+  pull_request:
+    branches: ["main", "develop"]
+
+env:
+  PYTHON_VERSION: "3.12"
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository_owner }}/dispensalink
+
+jobs:
+
+  # ── Job 1: Lint ────────────────────────────────────────────────────────────
+  lint:
+    name: Lint (ruff + mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/shared/requirements.txt
+
+      - name: Install linting tools
+        run: pip install ruff mypy
+
+      - name: Ruff lint
+        run: ruff check backend/ python_sdk/ --select E,W,F,I --ignore E501
+
+      - name: Ruff format check
+        run: ruff format --check backend/ python_sdk/
+
+  # ── Job 2: Unit tests (no infra needed) ───────────────────────────────────
+  unit-tests:
+    name: Unit tests (safety engine + auth logic)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/shared/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r backend/shared/requirements.txt
+          pip install pytest pytest-asyncio pytest-cov
+
+      - name: Run unit tests
+        run: |
+          cd backend
+          pytest tests/unit/ -v \
+            --tb=short \
+            --cov=triage_service \
+            --cov=auth_service \
+            --cov-report=xml \
+            --cov-report=term-missing
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          file: backend/coverage.xml
+          fail_ci_if_error: false
+
+  # ── Job 3: Integration tests (Postgres + Redis via services) ──────────────
+  integration-tests:
+    name: Integration tests (real Postgres + Redis)
+    runs-on: ubuntu-latest
+    needs: unit-tests
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: dispensalink_test
+          POSTGRES_USER: dispensalink
+          POSTGRES_PASSWORD: test_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+
+    env:
+      DATABASE_URL: postgresql://dispensalink:test_password@localhost:5432/dispensalink_test
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-test-secret-not-for-production
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/shared/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r backend/shared/requirements.txt
+          pip install pytest pytest-asyncio httpx
+
+      - name: Run DB schema
+        run: psql $DATABASE_URL -f infrastructure/db/init.sql
+
+      - name: Seed test data
+        run: psql $DATABASE_URL -f infrastructure/db/seed_test.sql
+
+      - name: Run integration tests
+        run: |
+          cd backend
+          pytest tests/integration/ -v --tb=short
+
+  # ── Job 4: Build Docker images ────────────────────────────────────────────
+  build:
+    name: Build Docker images
+    runs-on: ubuntu-latest
+    needs: [lint, unit-tests]
+    permissions:
+      contents: read
+      packages: write
+
+    strategy:
+      matrix:
+        service: [auth_service, medicine_service, triage_service, sync_service]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push ${{ matrix.service }}
+        uses: docker/build-push-action@v5
+        with:
+          context: ./backend/${{ matrix.service }}
+          push: ${{ github.ref == 'refs/heads/main' }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:latest
+            ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-${{ matrix.service }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ── Job 5: Docker Compose smoke test ─────────────────────────────────────
+  smoke-test:
+    name: Smoke test (full stack via docker compose)
+    runs-on: ubuntu-latest
+    needs: [integration-tests, build]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env for CI
+        run: |
+          cat > .env << ENVEOF
+          DATABASE_URL=postgresql://dispensalink:dispensalink_dev@postgres:5432/dispensalink
+          REDIS_URL=redis://redis:6379
+          JWT_SECRET=ci-smoke-test-secret
+          ENVEOF
+
+      - name: Start full stack
+        run: docker compose up -d --build
+        timeout-minutes: 5
+
+      - name: Wait for all services to be healthy
+        run: |
+          echo "Waiting for services..."
+          timeout 90 bash -c '
+            until curl -sf http://localhost/health; do sleep 2; done
+          '
+
+      - name: Health check all services
+        run: |
+          services=(
+            "http://localhost:8001/health|auth_service"
+            "http://localhost:8002/health|medicine_service"
+            "http://localhost:8003/health|triage_service"
+            "http://localhost:8004/health|sync_service"
+          )
+          for entry in "${services[@]}"; do
+            url="${entry%%|*}"
+            name="${entry##*|}"
+            echo -n "Checking $name ... "
+            response=$(curl -sf "$url" || echo "FAILED")
+            if echo "$response" | grep -q '"status":"ok"'; then
+              echo "✅ OK"
+            else
+              echo "❌ FAILED: $response"
+              exit 1
+            fi
+          done
+
+      - name: API smoke test — login
+        run: |
+          echo "Testing login endpoint..."
+          response=$(curl -sf -X POST http://localhost:8001/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"test@dispensary.co.zw","password":"test_password_123"}')
+          echo "Login response: $response"
+          echo "$response" | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'access_token' in d, 'Missing access_token'"
+          echo "✅ Login OK"
+
+      - name: API smoke test — triage
+        run: |
+          echo "Testing triage endpoint..."
+          TOKEN=$(curl -sf -X POST http://localhost:8001/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"test@dispensary.co.zw","password":"test_password_123"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+
+          response=$(curl -sf -X POST http://localhost:8003/triage \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $TOKEN" \
+            -d '{"symptoms":["fever","headache"],"age_group":"adult","duration_days":2}')
+          echo "Triage response: $response"
+          echo "$response" | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'result' in d"
+          echo "✅ Triage OK"
+
+      - name: API smoke test — medicines
+        run: |
+          TOKEN=$(curl -sf -X POST http://localhost:8001/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"email":"test@dispensary.co.zw","password":"test_password_123"}' \
+            | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])")
+
+          response=$(curl -sf http://localhost:8002/medicines \
+            -H "Authorization: Bearer $TOKEN")
+          echo "$response" | python3 -c "import json,sys; d=json.load(sys.stdin); assert 'data' in d"
+          echo "✅ Medicines OK"
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --tail=50
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
