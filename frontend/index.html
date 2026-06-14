@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DispensaLink ZW — OTC Dispensary Assistant</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* ── Reset & tokens ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --teal-900: #042E22; --teal-800: #085041; --teal-700: #0F6E56;
+  --teal-500: #1D9E75; --teal-300: #5DCAA5; --teal-100: #E1F5EE;
+  --amber-700: #633806; --amber-500: #BA7517; --amber-100: #FAEEDA;
+  --red-800: #791F1F;  --red-600: #A32D2D;  --red-100: #FCEBEB;
+  --blue-800: #0C447C; --blue-100: #E6F1FB;
+  --gray-900: #1A1A17; --gray-700: #3A3A36; --gray-500: #6B6B66;
+  --gray-300: #BEBCB6; --gray-100: #F1EFE8; --gray-50: #F8F7F4;
+  --white: #FFFFFF;
+  --font: 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Mono', monospace;
+  --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 20px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.06);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.14), 0 4px 8px rgba(0,0,0,0.08);
+}
+
+/* ── Base ───────────────────────────────────────────────────── */
+html { font-size: 16px; }
+body {
+  font-family: var(--font);
+  background: var(--gray-100);
+  color: var(--gray-900);
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ── Utility ────────────────────────────────────────────────── */
+.hidden { display: none !important; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+.text-sm  { font-size: 0.8125rem; }
+.text-xs  { font-size: 0.75rem; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+
+/* ── Auth shell ─────────────────────────────────────────────── */
+#auth-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-800) 45%, #0A3D2E 100%);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+#auth-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 20% 30%, rgba(29,158,117,0.18) 0%, transparent 70%),
+              radial-gradient(ellipse 50% 40% at 80% 80%, rgba(5,80,65,0.25) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.auth-card {
+  background: var(--white);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+.auth-header {
+  background: linear-gradient(135deg, var(--teal-800), var(--teal-700));
+  padding: 28px 32px 24px;
+  text-align: center;
+}
+.auth-logo {
+  width: 48px; height: 48px;
+  background: rgba(255,255,255,0.15);
+  border-radius: var(--radius-md);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 22px; margin-bottom: 12px;
+}
+.auth-header h1 { color: var(--white); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.3px; }
+.auth-header p  { color: rgba(255,255,255,0.7); font-size: 0.8125rem; margin-top: 2px; }
+
+.auth-body { padding: 28px 32px 32px; }
+
+.auth-step-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.75rem; font-weight: 600;
+  color: var(--teal-700); text-transform: uppercase; letter-spacing: 0.6px;
+  margin-bottom: 18px;
+}
+.step-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--teal-100); color: var(--teal-700);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+}
+
+/* ── Form elements ──────────────────────────────────────────── */
+.form-group { margin-bottom: 16px; }
+label {
+  display: block; font-size: 0.8125rem; font-weight: 500;
+  color: var(--gray-700); margin-bottom: 6px;
+}
+.input-wrap { position: relative; }
+.input-wrap .icon {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  font-size: 15px; pointer-events: none;
+}
+input[type="text"], input[type="email"], input[type="password"] {
+  width: 100%; padding: 10px 12px 10px 38px;
+  border: 1.5px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem; font-family: var(--font);
+  color: var(--gray-900); background: var(--white);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  outline: none;
+}
+input:focus {
+  border-color: var(--teal-500);
+  box-shadow: 0 0 0 3px rgba(29,158,117,0.12);
+}
+input.error { border-color: var(--red-600); box-shadow: 0 0 0 3px rgba(163,45,45,0.10); }
+
+.otp-row {
+  display: flex; gap: 8px; justify-content: center; margin: 8px 0;
+}
+.otp-digit {
+  width: 46px; height: 54px;
+  border: 1.5px solid var(--gray-300);
+  border-radius: var(--radius-md);
+  font-size: 1.5rem; font-weight: 700;
+  font-family: var(--mono);
+  text-align: center; color: var(--gray-900);
+  background: var(--white); outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.otp-digit:focus {
+  border-color: var(--teal-500);
+  box-shadow: 0 0 0 3px rgba(29,158,117,0.12);
+}
+.otp-digit.filled { border-color: var(--teal-500); background: var(--teal-100); }
+
+/* ── Buttons ────────────────────────────────────────────────── */
+.btn {
+  width: 100%; padding: 11px 16px;
+  border: none; border-radius: var(--radius-md);
+  font-size: 0.9375rem; font-weight: 600;
+  font-family: var(--font); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.15s; outline: none;
+}
+.btn:focus-visible { box-shadow: 0 0 0 3px rgba(29,158,117,0.3); }
+.btn-primary {
+  background: var(--teal-800); color: var(--white);
+}
+.btn-primary:hover { background: var(--teal-700); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.btn-primary:active { transform: none; }
+.btn-primary:disabled { background: var(--gray-300); cursor: not-allowed; transform: none; box-shadow: none; }
+.btn-ghost {
+  background: transparent; color: var(--teal-700);
+  border: 1.5px solid var(--teal-300);
+}
+.btn-ghost:hover { background: var(--teal-100); }
+.btn-danger { background: var(--red-600); color: var(--white); }
+.btn-danger:hover { background: var(--red-800); }
+
+/* ── Alert / error messages ─────────────────────────────────── */
+.alert {
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  font-size: 0.8125rem; line-height: 1.5;
+  margin-bottom: 14px; display: flex; gap: 8px; align-items: flex-start;
+}
+.alert-error   { background: var(--red-100);  color: var(--red-800);   border: 1px solid #F09595; }
+.alert-success { background: var(--teal-100); color: var(--teal-800);  border: 1px solid var(--teal-300); }
+.alert-warning { background: var(--amber-100); color: var(--amber-700); border: 1px solid #FAC775; }
+.alert-info    { background: var(--blue-100); color: var(--blue-800);  border: 1px solid #B5D4F4; }
+.alert-icon { flex-shrink: 0; margin-top: 1px; }
+
+/* ── QR setup screen ────────────────────────────────────────── */
+.qr-container {
+  background: var(--gray-50); border: 1.5px dashed var(--gray-300);
+  border-radius: var(--radius-lg); padding: 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  margin: 16px 0;
+}
+#qrcode { display: flex; justify-content: center; }
+#qrcode canvas { border-radius: 6px; }
+.secret-key {
+  background: var(--gray-100); border: 1px solid var(--gray-300);
+  border-radius: 6px; padding: 8px 12px;
+  font-family: var(--mono); font-size: 0.8125rem;
+  letter-spacing: 0.1em; color: var(--gray-700);
+  text-align: center; word-break: break-all;
+}
+
+/* ── App shell ──────────────────────────────────────────────── */
+#app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ── Top navbar ─────────────────────────────────────────────── */
+#topnav {
+  background: var(--teal-800);
+  padding: 0 20px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.nav-brand { display: flex; align-items: center; gap: 10px; }
+.nav-logo {
+  width: 34px; height: 34px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.nav-brand span { color: var(--white); font-size: 1rem; font-weight: 700; letter-spacing: -0.2px; }
+.nav-brand small { color: rgba(255,255,255,0.6); font-size: 0.7rem; display: block; }
+
+.nav-actions { display: flex; align-items: center; gap: 6px; }
+.nav-btn {
+  background: rgba(255,255,255,0.1); border: none;
+  color: rgba(255,255,255,0.85); padding: 6px 12px;
+  border-radius: 20px; font-size: 0.8rem;
+  cursor: pointer; transition: background 0.15s;
+  font-family: var(--font); display: flex; align-items: center; gap: 5px;
+}
+.nav-btn:hover { background: rgba(255,255,255,0.2); }
+.user-badge {
+  background: rgba(255,255,255,0.15);
+  color: var(--white); padding: 4px 12px;
+  border-radius: 20px; font-size: 0.75rem; font-weight: 500;
+  display: flex; align-items: center; gap: 6px;
+}
+.user-badge::before {
+  content: '';
+  width: 7px; height: 7px;
+  background: var(--teal-300); border-radius: 50%;
+}
+
+/* ── Bottom nav ─────────────────────────────────────────────── */
+#bottomnav {
+  background: var(--white); border-top: 1px solid var(--gray-100);
+  display: flex; position: sticky; bottom: 0; z-index: 100;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+}
+.bnav-item {
+  flex: 1; padding: 10px 4px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  cursor: pointer; border: none; background: none;
+  font-family: var(--font); color: var(--gray-500);
+  font-size: 0.6875rem; font-weight: 500;
+  border-top: 2px solid transparent; transition: all 0.15s;
+}
+.bnav-item:hover { color: var(--teal-700); }
+.bnav-item.active { color: var(--teal-800); border-top-color: var(--teal-800); }
+.bnav-icon { font-size: 20px; }
+
+/* ── Main content area ──────────────────────────────────────── */
+#main-content {
+  flex: 1; overflow-y: auto;
+  padding: 16px;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* ── Section header ─────────────────────────────────────────── */
+.section-label {
+  font-size: 0.7rem; font-weight: 700;
+  color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.6px;
+  margin: 20px 0 10px;
+}
+.section-label:first-child { margin-top: 0; }
+
+/* ── Cards ──────────────────────────────────────────────────── */
+.card {
+  background: var(--white); border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-100);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.card-pad { padding: 14px; }
+.card + .card { margin-top: 8px; }
+
+/* ── Stat row ───────────────────────────────────────────────── */
+.stat-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.stat-card {
+  background: var(--white); border-radius: var(--radius-md);
+  border: 1px solid var(--gray-100); padding: 12px 10px;
+  text-align: center; box-shadow: var(--shadow-sm);
+}
+.stat-num { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.stat-lbl { font-size: 0.675rem; color: var(--gray-500); margin-top: 2px; font-weight: 500; }
+
+/* ── Alert banner ───────────────────────────────────────────── */
+.alert-banner {
+  background: var(--amber-100); border: 1px solid #FAC775;
+  border-radius: var(--radius-md); padding: 10px 13px;
+  display: flex; gap: 9px; align-items: flex-start;
+  margin-bottom: 14px; font-size: 0.8125rem; color: var(--amber-700);
+}
+
+/* ── Symptom chips ──────────────────────────────────────────── */
+.chip-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.chip {
+  padding: 7px 12px; border-radius: 20px;
+  border: 1.5px solid var(--gray-200);
+  background: var(--white); font-size: 0.8125rem;
+  cursor: pointer; transition: all 0.12s;
+  display: flex; align-items: center; gap: 5px;
+  user-select: none;
+}
+.chip:hover { border-color: var(--teal-300); background: var(--teal-100); }
+.chip.sel { background: var(--teal-100); border-color: var(--teal-500); color: var(--teal-800); font-weight: 500; }
+
+/* ── Triage result cards ────────────────────────────────────── */
+.result-card {
+  border-radius: var(--radius-lg); padding: 16px; margin-bottom: 10px;
+  border: 1.5px solid;
+}
+.result-card.self-care   { background: var(--teal-100);  border-color: var(--teal-300); }
+.result-card.pharmacist  { background: var(--amber-100); border-color: #FAC775; }
+.result-card.urgent      { background: var(--red-100);   border-color: #F09595; }
+.result-card.emergency   { background: #F7C1C1;          border-color: #E08888; }
+.result-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.result-sub   { font-size: 0.8125rem; margin-top: 6px; line-height: 1.5; }
+.result-meds  { margin-top: 10px; }
+.result-med-row { font-size: 0.8125rem; padding: 4px 0; display: flex; gap: 7px; align-items: flex-start; }
+.result-med-row::before { content: '›'; color: var(--teal-500); font-weight: 700; }
+.flag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.flag { font-size: 0.7rem; padding: 2px 8px; border-radius: 20px; font-weight: 500; }
+.flag-red    { background: #F7C1C1; color: var(--red-800); }
+.flag-amber  { background: #FAC775; color: var(--amber-700); }
+.flag-teal   { background: var(--teal-100); color: var(--teal-800); }
+
+/* ── Medicine cards ─────────────────────────────────────────── */
+.med-card {
+  background: var(--white); border: 1px solid var(--gray-100);
+  border-radius: var(--radius-md); padding: 12px;
+  cursor: pointer; transition: border-color 0.12s;
+  box-shadow: var(--shadow-sm);
+}
+.med-card:hover { border-color: var(--gray-300); }
+.med-card + .med-card { margin-top: 7px; }
+.med-row { display: flex; align-items: center; gap: 10px; }
+.med-icon {
+  width: 40px; height: 40px; border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.med-name  { font-size: 0.9375rem; font-weight: 600; }
+.med-brand { font-size: 0.75rem; color: var(--gray-500); }
+.med-cat   { font-size: 0.7rem; padding: 2px 8px; border-radius: 20px; margin-left: auto; font-weight: 500; }
+.med-detail {
+  margin-top: 10px; padding-top: 10px;
+  border-top: 1px solid var(--gray-100);
+  display: none;
+}
+.med-detail.open { display: block; }
+.detail-row { display: flex; gap: 8px; padding: 4px 0; font-size: 0.8125rem; }
+.detail-lbl { font-size: 0.7rem; font-weight: 600; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.4px; min-width: 70px; padding-top: 1px; flex-shrink: 0; }
+
+/* ── Counsel cards ──────────────────────────────────────────── */
+.counsel-card { background: var(--white); border: 1px solid var(--gray-100); border-radius: var(--radius-md); padding: 14px; margin-bottom: 8px; box-shadow: var(--shadow-sm); }
+.counsel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.counsel-icon { width: 30px; height: 30px; background: var(--teal-100); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.counsel-title { font-size: 0.875rem; font-weight: 600; }
+.counsel-pt { font-size: 0.8125rem; color: var(--gray-700); padding: 4px 0; display: flex; gap: 8px; line-height: 1.5; border-bottom: 1px solid var(--gray-100); }
+.counsel-pt:last-child { border-bottom: none; padding-bottom: 0; }
+.counsel-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--teal-500); margin-top: 7px; flex-shrink: 0; }
+
+/* ── Refer card ─────────────────────────────────────────────── */
+.refer-card { background: var(--red-100); border: 1px solid #F09595; border-radius: var(--radius-md); padding: 14px; margin-top: 14px; }
+.refer-title { font-size: 0.875rem; font-weight: 700; color: var(--red-800); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.refer-item { font-size: 0.8125rem; color: var(--red-800); padding: 3px 0; display: flex; gap: 7px; line-height: 1.4; }
+
+/* ── Log items ──────────────────────────────────────────────── */
+.log-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+.log-time { font-size: 0.7rem; color: var(--gray-400); min-width: 40px; padding-top: 2px; font-family: var(--mono); }
+.log-text { font-size: 0.8125rem; color: var(--gray-900); line-height: 1.4; }
+.log-tag  { font-size: 0.7rem; color: var(--gray-500); margin-top: 2px; }
+.log-item:last-child { border-bottom: none; }
+
+/* ── Search bar ─────────────────────────────────────────────── */
+.search-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--white); border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-md); padding: 9px 12px; margin-bottom: 12px;
+}
+.search-bar input {
+  border: none; background: transparent; outline: none;
+  font-size: 0.9rem; flex: 1; color: var(--gray-900);
+  font-family: var(--font); padding: 0;
+}
+.search-icon { font-size: 14px; color: var(--gray-400); }
+
+/* ── Filter pills ───────────────────────────────────────────── */
+.filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+.filter-row::-webkit-scrollbar { display: none; }
+.fpill {
+  padding: 5px 13px; border-radius: 20px; font-size: 0.775rem;
+  border: 1.5px solid var(--gray-200); background: var(--white);
+  color: var(--gray-600); cursor: pointer; white-space: nowrap;
+  transition: all 0.12s; flex-shrink: 0; font-family: var(--font); font-weight: 500;
+}
+.fpill.active { background: var(--teal-800); color: var(--white); border-color: var(--teal-800); }
+
+/* ── Disclaimer ─────────────────────────────────────────────── */
+.disclaimer {
+  background: var(--gray-50); border-radius: var(--radius-md);
+  padding: 10px 13px; font-size: 0.75rem; color: var(--gray-500); line-height: 1.5; margin-top: 16px;
+}
+
+/* ── Profile / settings ─────────────────────────────────────── */
+.profile-card {
+  background: linear-gradient(135deg, var(--teal-800), var(--teal-700));
+  border-radius: var(--radius-lg); padding: 20px;
+  color: var(--white); margin-bottom: 14px;
+}
+.profile-avatar {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; margin-bottom: 12px;
+}
+.profile-name  { font-size: 1.125rem; font-weight: 700; }
+.profile-role  { font-size: 0.8125rem; opacity: 0.75; }
+.profile-email { font-size: 0.75rem; opacity: 0.6; margin-top: 2px; }
+
+.info-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 11px 14px; border-bottom: 1px solid var(--gray-100); font-size: 0.875rem;
+}
+.info-row:last-child { border-bottom: none; }
+.info-lbl { color: var(--gray-600); }
+.info-val { color: var(--gray-900); font-weight: 500; text-align: right; max-width: 180px; }
+.info-val.green { color: var(--teal-700); }
+.info-val.red   { color: var(--red-600); }
+
+/* ── 2FA status badge ───────────────────────────────────────── */
+.tfa-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+}
+.tfa-badge.enabled  { background: var(--teal-100); color: var(--teal-800); }
+.tfa-badge.disabled { background: var(--red-100);  color: var(--red-600); }
+
+/* ── Loading spinner ────────────────────────────────────────── */
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: var(--white);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Divider ────────────────────────────────────────────────── */
+.divider { height: 1px; background: var(--gray-100); margin: 14px 0; }
+
+/* ── Responsive ─────────────────────────────────────────────── */
+@media (min-width: 600px) {
+  #main-content { padding: 20px 24px; }
+  .stat-row { gap: 12px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     AUTH SHELL  (login, 2FA setup, 2FA verify)
+══════════════════════════════════════════════════════════ -->
+<div id="auth-shell">
+
+  <!-- ── Step 1: Login ── -->
+  <div class="auth-card" id="step-login">
+    <div class="auth-header">
+      <div class="auth-logo">🌿</div>
+      <h1>DispensaLink ZW</h1>
+      <p>OTC Dispensary Assistant · Zimbabwe</p>
+    </div>
+    <div class="auth-body">
+      <div class="auth-step-label"><div class="step-dot">1</div>Sign in to your account</div>
+
+      <div id="login-error" class="alert alert-error hidden">
+        <span class="alert-icon">⚠️</span><span id="login-error-msg"></span>
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <div class="input-wrap">
+          <span class="icon">📧</span>
+          <input type="email" id="email" placeholder="you@dispensary.co.zw" autocomplete="email" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <span class="icon">🔒</span>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" />
+        </div>
+      </div>
+
+      <div class="alert alert-info" style="margin-bottom:16px; font-size:0.775rem;">
+        <span class="alert-icon">💡</span>
+        <span><strong>Demo accounts:</strong><br>
+        <code>admin@dispensalink.co.zw</code> / <code>Admin@2025!</code> — Admin<br>
+        <code>pharmacist@dispensalink.co.zw</code> / <code>Pharm@2025!</code> — Pharmacist<br>
+        <code>assistant@dispensalink.co.zw</code> / <code>Assist@2025!</code> — Assistant</span>
+      </div>
+
+      <button class="btn btn-primary" id="btn-login" onclick="doLogin()">
+        Sign in
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Step 2: 2FA Setup (first login) ── -->
+  <div class="auth-card hidden" id="step-setup-2fa">
+    <div class="auth-header">
+      <div class="auth-logo">🔐</div>
+      <h1>Set up 2-Factor Auth</h1>
+      <p>Required for all DispensaLink accounts</p>
+    </div>
+    <div class="auth-body">
+      <div class="auth-step-label"><div class="step-dot">2</div>Scan this QR code</div>
+
+      <div class="alert alert-info">
+        <span class="alert-icon">📱</span>
+        <span>Open <strong>Google Authenticator</strong>, <strong>Authy</strong>, or any TOTP app and scan the code below.</span>
+      </div>
+
+      <div class="qr-container">
+        <div id="qrcode"></div>
+        <div style="font-size:0.75rem; color:var(--gray-500); text-align:center;">Or enter this key manually:</div>
+        <div class="secret-key" id="secret-display"></div>
+      </div>
+
+      <p style="font-size:0.8rem; color:var(--gray-600); margin-bottom:14px;">
+        After scanning, enter the 6-digit code from your app to confirm setup.
+      </p>
+
+      <label style="margin-bottom:8px; display:block;">Verification code</label>
+      <div class="otp-row" id="setup-otp-row">
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+      </div>
+
+      <div id="setup-error" class="alert alert-error hidden" style="margin-top:12px;">
+        <span class="alert-icon">⚠️</span><span id="setup-error-msg"></span>
+      </div>
+
+      <div style="margin-top:16px;">
+        <button class="btn btn-primary" id="btn-verify-setup" onclick="verifySetup2FA()">
+          Confirm and activate 2FA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Step 3: 2FA verify (returning user) ── -->
+  <div class="auth-card hidden" id="step-verify-2fa">
+    <div class="auth-header">
+      <div class="auth-logo">🔑</div>
+      <h1>Two-factor verification</h1>
+      <p>Enter the code from your authenticator app</p>
+    </div>
+    <div class="auth-body">
+      <div class="auth-step-label"><div class="step-dot">3</div>Enter your 6-digit code</div>
+
+      <div class="alert alert-info">
+        <span class="alert-icon">📱</span>
+        <span>Open your authenticator app and enter the current 6-digit code for <strong id="verify-email-label"></strong>.</span>
+      </div>
+
+      <div class="otp-row" id="verify-otp-row" style="margin:18px 0;">
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+        <input class="otp-digit" maxlength="1" inputmode="numeric" />
+      </div>
+
+      <div id="verify-error" class="alert alert-error hidden">
+        <span class="alert-icon">⚠️</span><span id="verify-error-msg"></span>
+      </div>
+
+      <button class="btn btn-primary" id="btn-verify-2fa" onclick="verify2FA()" style="margin-top:4px;">
+        Verify and sign in
+      </button>
+      <button class="btn btn-ghost" onclick="backToLogin()" style="margin-top:8px;">
+        ← Use a different account
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     APP SHELL  (post-login)
+══════════════════════════════════════════════════════════ -->
+<div id="app-shell" class="hidden">
+
+  <!-- Top nav -->
+  <nav id="topnav">
+    <div class="nav-brand">
+      <div class="nav-logo">🌿</div>
+      <div>
+        <span>DispensaLink ZW</span>
+        <small id="nav-facility">Loading...</small>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <div class="user-badge" id="nav-user">—</div>
+      <button class="nav-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </nav>
+
+  <!-- Main content (swapped by screens) -->
+  <div id="main-content"></div>
+
+  <!-- Bottom nav -->
+  <nav id="bottomnav">
+    <button class="bnav-item active" id="bnav-home"     onclick="showScreen('home')">     <span class="bnav-icon">🏠</span>Home</button>
+    <button class="bnav-item"        id="bnav-triage"   onclick="showScreen('triage')">   <span class="bnav-icon">🔍</span>Triage</button>
+    <button class="bnav-item"        id="bnav-medicines" onclick="showScreen('medicines')"><span class="bnav-icon">💊</span>Medicines</button>
+    <button class="bnav-item"        id="bnav-counsel"  onclick="showScreen('counsel')">  <span class="bnav-icon">💬</span>Counsel</button>
+    <button class="bnav-item"        id="bnav-profile"  onclick="showScreen('profile')">  <span class="bnav-icon">👤</span>Profile</button>
+  </nav>
+
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   DATA STORE
+════════════════════════════════════════════════════════════ */
+const USERS = {
+  'admin@dispensalink.co.zw':       { password:'Admin@2025!',  name:'Tinashe Anderson', role:'Admin',                facility:'Head Office, Harare', tfa:false, secret:null },
+  'pharmacist@dispensalink.co.zw':  { password:'Pharm@2025!',  name:'Dr. C. Gombiro',   role:'Pharmacist',           facility:"St. Anne's Hospital", tfa:false, secret:null },
+  'assistant@dispensalink.co.zw':   { password:'Assist@2025!', name:'N. Chipope',        role:'Dispensary Assistant', facility:"St. Anne's Hospital", tfa:false, secret:null },
+};
+
+const MEDICINES = [
+  { id:'m01', name:'Paracetamol',      brands:'Panado · Calpol · Panadol', cat:'analgesic', icon:'💊', bg:'#E1F5EE', tc:'#085041',
+    use:'Mild-moderate pain, fever', adult:'500mg–1g every 4–6h. Max 4g/day', child:'10–15mg/kg every 4–6h',
+    contra:'Liver disease, alcohol dependence', se:'Rare at standard doses; liver failure in overdose',
+    interact:'Warfarin (monitor INR)', refer:'Fever >3 days, no improvement' },
+  { id:'m02', name:'Ibuprofen',         brands:'Brufen · Nurofen · Advil',  cat:'analgesic', icon:'💊', bg:'#E6F1FB', tc:'#0C447C',
+    use:'Pain, fever, dysmenorrhoea', adult:'200–400mg every 6–8h WITH food. Max 1200mg/day', child:'5–10mg/kg every 6–8h (≥6 months)',
+    contra:'Peptic ulcer, renal failure, pregnancy, asthma (NSAID-sensitive)', se:'GI upset, stomach ulcer, fluid retention',
+    interact:'Warfarin (severe — bleeding risk), ACE inhibitors', refer:'Kidney disease, elderly, pregnancy' },
+  { id:'m03', name:'Cetirizine',        brands:'Zyrtec · Cetrine · Rigix',  cat:'antihistamine', icon:'🌿', bg:'#EAF3DE', tc:'#3B6D11',
+    use:'Allergic rhinitis, urticaria, insect bites', adult:'10mg once daily (evening)', child:'5mg once daily (6–12 yrs)',
+    contra:'Severe renal impairment', se:'Drowsiness, dry mouth, headache',
+    interact:'Alcohol (increased CNS depression)', refer:'Severe anaphylaxis, airway swelling' },
+  { id:'m04', name:'ORS',               brands:'Electrolade · Rehidrat',    cat:'GI', icon:'💧', bg:'#E6F1FB', tc:'#0C447C',
+    use:'Diarrhoea, dehydration, gastroenteritis', adult:'200–400mL after each loose stool', child:'50–100mL after each stool',
+    contra:'Severe dehydration (IV needed), persistent vomiting', se:'Nausea if given too fast',
+    interact:'None significant', refer:'Bloody stool, cannot keep fluids down, severe dehydration' },
+  { id:'m05', name:'Antacid (Al/Mg)',   brands:'Gelusil · Maalox',          cat:'GI', icon:'🔥', bg:'#FAEEDA', tc:'#633806',
+    use:'Heartburn, indigestion, gastritis', adult:'10–20mL or 1–2 tabs 20–60 min after meals', child:'Consult pharmacist',
+    contra:'Renal failure (Mg-containing)', se:'Constipation (Al), diarrhoea (Mg)',
+    interact:'Tetracyclines (separate by 2h), iron, fluoroquinolones', refer:'Symptoms >2 weeks, difficulty swallowing, vomiting blood' },
+  { id:'m06', name:'Clotrimazole 1%',   brands:'Canesten · Clotri',         cat:'antifungal', icon:'🍄', bg:'#EAF3DE', tc:'#3B6D11',
+    use:"Athlete's foot, ringworm, skin candidiasis", adult:'Apply thin layer twice daily for 2–4 weeks', child:'Same as adult (≥3 yrs)',
+    contra:'Azole allergy', se:'Local burning, stinging, redness (mild)',
+    interact:'None significant topically', refer:'Nail/scalp involvement, no improvement after 4 weeks' },
+  { id:'m07', name:'Saline nasal spray', brands:'Sterimar · Nasex',          cat:'respiratory', icon:'👃', bg:'#E6F1FB', tc:'#185FA5',
+    use:'Nasal congestion, rhinitis, common cold', adult:'1–2 sprays per nostril 2–3x daily', child:'Safe from birth (isotonic)',
+    contra:'None significant', se:'Mild stinging initially',
+    interact:'None', refer:'Symptoms >10 days, severe facial pain, high fever' },
+  { id:'m08', name:'Hydrocortisone 1%', brands:'HC45 · Cortaid',            cat:'topical', icon:'🩹', bg:'#FAEEDA', tc:'#633806',
+    use:'Mild eczema, insect bites, allergic dermatitis', adult:'Thin layer twice daily. Max 7 days (face)', child:'Caution <10 yrs',
+    contra:'Infected skin, rosacea, fungal infections', se:'Skin thinning (prolonged use), striae',
+    interact:'None significant topically', refer:'No improvement in 7 days, infected skin, widespread rash' },
+  { id:'m09', name:'Bisacodyl',         brands:'Dulcolax',                  cat:'GI', icon:'⬛', bg:'#F1EFE8', tc:'#444441',
+    use:'Short-term constipation', adult:'5–10mg at bedtime (effect in 6–12h)', child:'5mg (6–12 yrs)',
+    contra:'Bowel obstruction, ileus, severe dehydration', se:'Abdominal cramps, diarrhoea',
+    interact:'Antacids (separate by 1h)', refer:'No movement after 3 days on laxative, blood in stool' },
+  { id:'m10', name:'Zinc sulphate',     brands:'Zincomed · Zinc-Sol',       cat:'vitamin', icon:'🌿', bg:'#EAF3DE', tc:'#3B6D11',
+    use:'Diarrhoea adjunct (WHO protocol), deficiency', adult:'20mg/day for 10–14 days', child:'10mg/day (<5 yrs), 20mg/day (>5 yrs)',
+    contra:'None at recommended doses', se:'Nausea, vomiting (take with food)',
+    interact:'Tetracyclines (separate by 2h)', refer:'Severe malnutrition, suspected zinc deficiency disorder' },
+];
+
+const COUNSELLING = [
+  { title:'Paracetamol — standard', icon:'💊',
+    pts:['Take 1–2 tablets (500mg each) every 4–6 hours with water.','Do not exceed 8 tablets (4g) in 24 hours.','Can be taken with or without food.','Do not take if you drink alcohol regularly or have liver problems.','Safe in pregnancy at standard doses.','Return if fever does not come down within 2 days.'] },
+  { title:'ORS — oral rehydration salts', icon:'💧',
+    pts:['Mix 1 sachet in exactly 1 litre of clean boiled cooled water.','Give small sips frequently — do not force large volumes.','Adults: 200–400mL after each loose stool. Children: 50–100mL.','Discard unused solution after 24 hours.','Continue feeding — do not fast.','Refer immediately if patient cannot keep fluids down or has bloody stool.'] },
+  { title:'Clotrimazole cream — fungal skin', icon:'🍄',
+    pts:['Clean and dry the affected area before applying.','Apply a thin layer twice daily (morning and night).','Continue for 1 week after the rash disappears.','Do not cover with tight bandages. Wear cotton socks.','Return if rash spreads, affects scalp/nails, or does not improve after 4 weeks.'] },
+  { title:'Ibuprofen — special cautions', icon:'⚠️',
+    pts:['Always take with food or milk to protect the stomach.','Do not use if you have stomach ulcers, kidney problems, or are on blood thinners.','Avoid in the last 3 months of pregnancy.','Do not give to children under 6 months.','Adult dose: 200–400mg every 6–8 hours. Max 1200mg/day.'] },
+  { title:'Cetirizine — allergy', icon:'🌿',
+    pts:['Take 10mg once daily, preferably in the evening — can cause drowsiness.','Do not drive or use heavy machinery after taking.','Avoid alcohol.','Not recommended for children under 6 years without medical advice.','Works best taken regularly during allergy season.'] },
+];
+
+const TRIAGE_MEDS = {
+  fever:           ['Paracetamol 500mg–1g every 4–6h','Ibuprofen 400mg with food (if no contraindication)'],
+  headache:        ['Paracetamol 500mg–1g every 4–6h'],
+  cough:           ['Saline nasal spray (first-line)','Warm honey-lemon water (supportive)'],
+  diarrhoea:       ['ORS — 200mL after each stool','Zinc 20mg/day × 10 days (children <5)'],
+  heartburn:       ['Antacid — 10–20mL or 1–2 tabs 20 min after meals'],
+  'skin rash':     ['Hydrocortisone 1% cream (if allergic/non-infected)','Cetirizine 10mg (if allergic component)'],
+  itching:         ['Cetirizine 10mg once daily','Calamine lotion (topical)'],
+  'fungal skin':   ['Clotrimazole 1% cream twice daily × 2–4 weeks'],
+  'nasal congestion':['Saline nasal spray','Cetirizine 10mg once daily'],
+  'period pain':   ['Ibuprofen 400mg every 6–8h WITH food (start 1–2 days before period)','Paracetamol 1g if ibuprofen contraindicated'],
+  constipation:    ['Bisacodyl 5–10mg at bedtime (short-term only)'],
+  'insect bite':   ['Hydrocortisone 1% cream to reduce reaction','Cetirizine 10mg for systemic itch'],
+};
+
+const EMERGENCY_SIGNS = ['chest pain','difficulty breathing','stridor','confusion','loss of consciousness','seizure','anaphylaxis','throat swelling','thunderclap headache','bloody vomit','collapse'];
+const DURATION_LIMITS = { cough:21, fever:3, diarrhoea:5, heartburn:14 };
+
+/* ════════════════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════════════════ */
+let state = {
+  currentUser: null,
+  pendingEmail: null,
+  selectedSymptoms: new Set(),
+  triageResult: null,
+  drugFilter: 'all',
+  drugSearch: '',
+  openDrugId: null,
+  logs: [
+    { time:'14:32', text:'Symptoms: fever, headache → Paracetamol dispensed', tag:'OTC · Adult', red:false },
+    { time:'14:10', text:'Symptoms: diarrhoea (watery) → ORS dispensed + referral recommended', tag:'⚠ Referral logged · Dehydration risk', red:true },
+    { time:'13:55', text:"Symptoms: fungal skin rash (feet) → Clotrimazole cream dispensed", tag:'OTC · Counselling given', red:false },
+    { time:'13:20', text:'Symptoms: sore throat, fever 38.5°C → REFERRAL: Possible tonsillitis', tag:'⚠ Referral logged · Antibiotic likely needed', red:true },
+  ],
+};
+
+/* ════════════════════════════════════════════════════════════
+   TOTP  (RFC 6238 — simplified browser implementation)
+   Uses HMAC-SHA1 via SubtleCrypto. Accepts ±1 window.
+════════════════════════════════════════════════════════════ */
+function base32Decode(s) {
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0, val = 0;
+  const out = [];
+  for (const c of s.toUpperCase().replace(/=+$/, '')) {
+    val = (val << 5) | alpha.indexOf(c);
+    bits += 5;
+    if (bits >= 8) { bits -= 8; out.push((val >> bits) & 0xFF); }
+  }
+  return new Uint8Array(out);
+}
+
+function base32Encode(buf) {
+  const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0, val = 0, out = '';
+  for (const b of buf) {
+    val = (val << 8) | b; bits += 8;
+    while (bits >= 5) { bits -= 5; out += alpha[(val >> bits) & 31]; }
+  }
+  if (bits > 0) out += alpha[(val << (5 - bits)) & 31];
+  while (out.length % 8) out += '=';
+  return out;
+}
+
+async function generateTOTP(secret, offset = 0) {
+  const key = base32Decode(secret);
+  const T = Math.floor(Date.now() / 1000 / 30) + offset;
+  const msg = new Uint8Array(8);
+  const view = new DataView(msg.buffer);
+  view.setUint32(4, T, false);
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw', key, { name:'HMAC', hash:'SHA-1' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, msg));
+  const offset2 = sig[19] & 0xF;
+  const code = ((sig[offset2] & 0x7F) << 24 | sig[offset2+1] << 16 | sig[offset2+2] << 8 | sig[offset2+3]) % 1000000;
+  return String(code).padStart(6, '0');
+}
+
+async function verifyTOTP(secret, token) {
+  for (const off of [0, -1, 1]) {
+    if (await generateTOTP(secret, off) === token) return true;
+  }
+  return false;
+}
+
+function generateSecret() {
+  const buf = new Uint8Array(20);
+  crypto.getRandomValues(buf);
+  return base32Encode(buf);
+}
+
+/* ════════════════════════════════════════════════════════════
+   OTP INPUT — keyboard navigation & auto-advance
+════════════════════════════════════════════════════════════ */
+function initOTPInputs(rowId) {
+  const row = document.getElementById(rowId);
+  const inputs = row.querySelectorAll('.otp-digit');
+  inputs.forEach((inp, i) => {
+    inp.value = '';
+    inp.classList.remove('filled');
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !inp.value && i > 0) {
+        inputs[i-1].focus(); inputs[i-1].value = '';
+        inputs[i-1].classList.remove('filled');
+      }
+    });
+    inp.addEventListener('input', e => {
+      inp.value = inp.value.replace(/\D/g,'').slice(-1);
+      if (inp.value) {
+        inp.classList.add('filled');
+        if (i < 5) inputs[i+1].focus();
+      } else {
+        inp.classList.remove('filled');
+      }
+    });
+    inp.addEventListener('paste', e => {
+      e.preventDefault();
+      const digits = (e.clipboardData.getData('text') || '').replace(/\D/g,'').slice(0,6);
+      [...digits].forEach((d,j) => {
+        if (inputs[j]) { inputs[j].value = d; inputs[j].classList.add('filled'); }
+      });
+      if (digits.length < 6 && inputs[digits.length]) inputs[digits.length].focus();
+    });
+  });
+  inputs[0].focus();
+}
+
+function getOTPValue(rowId) {
+  return [...document.getElementById(rowId).querySelectorAll('.otp-digit')]
+    .map(i => i.value).join('');
+}
+
+/* ════════════════════════════════════════════════════════════
+   AUTH FLOW
+════════════════════════════════════════════════════════════ */
+function showAuthStep(id) {
+  ['step-login','step-setup-2fa','step-verify-2fa'].forEach(s => {
+    document.getElementById(s).classList.toggle('hidden', s !== id);
+  });
+}
+
+async function doLogin() {
+  const email    = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const errDiv   = document.getElementById('login-error');
+  const errMsg   = document.getElementById('login-error-msg');
+  const btn      = document.getElementById('btn-login');
+
+  errDiv.classList.add('hidden');
+  document.getElementById('email').classList.remove('error');
+  document.getElementById('password').classList.remove('error');
+
+  if (!email || !password) {
+    errMsg.textContent = 'Please enter your email and password.';
+    errDiv.classList.remove('hidden');
+    return;
+  }
+
+  const user = USERS[email];
+  if (!user || user.password !== password) {
+    errMsg.textContent = 'Incorrect email or password. Please try again.';
+    errDiv.classList.remove('hidden');
+    document.getElementById('email').classList.add('error');
+    document.getElementById('password').classList.add('error');
+    return;
+  }
+
+  // Show loading
+  btn.innerHTML = '<div class="spinner"></div> Signing in…';
+  btn.disabled = true;
+  await new Promise(r => setTimeout(r, 600));
+  btn.innerHTML = 'Sign in'; btn.disabled = false;
+
+  state.pendingEmail = email;
+
+  if (!user.tfa || !user.secret) {
+    // First login — set up 2FA
+    const secret = generateSecret();
+    user._pendingSecret = secret;
+    document.getElementById('secret-display').textContent = secret;
+
+    const otpauth = `otpauth://totp/DispensaLink%20ZW:${encodeURIComponent(email)}?secret=${secret}&issuer=DispensaLink%20ZW&algorithm=SHA1&digits=6&period=30`;
+    document.getElementById('qrcode').innerHTML = '';
+    new QRCode(document.getElementById('qrcode'), { text: otpauth, width:176, height:176, colorDark:'#085041', colorLight:'#F8FAF9' });
+    initOTPInputs('setup-otp-row');
+    showAuthStep('step-setup-2fa');
+  } else {
+    // Returning user — verify 2FA
+    document.getElementById('verify-email-label').textContent = email;
+    initOTPInputs('verify-otp-row');
+    document.getElementById('verify-error').classList.add('hidden');
+    showAuthStep('step-verify-2fa');
+  }
+}
+
+async function verifySetup2FA() {
+  const code = getOTPValue('setup-otp-row');
+  const btn  = document.getElementById('btn-verify-setup');
+  const errDiv = document.getElementById('setup-error');
+  const errMsg = document.getElementById('setup-error-msg');
+  errDiv.classList.add('hidden');
+
+  if (code.length < 6) {
+    errMsg.textContent = 'Please enter all 6 digits.';
+    errDiv.classList.remove('hidden'); return;
+  }
+
+  btn.innerHTML = '<div class="spinner"></div> Verifying…'; btn.disabled = true;
+  await new Promise(r => setTimeout(r, 500));
+
+  const user = USERS[state.pendingEmail];
+  const ok = await verifyTOTP(user._pendingSecret, code);
+
+  if (!ok) {
+    btn.innerHTML = 'Confirm and activate 2FA'; btn.disabled = false;
+    errMsg.textContent = 'Code incorrect or expired. Check your app and try again.';
+    errDiv.classList.remove('hidden');
+    initOTPInputs('setup-otp-row');
+    return;
+  }
+
+  // Save secret, mark 2FA enabled
+  user.secret = user._pendingSecret;
+  user.tfa = true;
+  delete user._pendingSecret;
+
+  btn.innerHTML = 'Confirm and activate 2FA'; btn.disabled = false;
+  completeLogin();
+}
+
+async function verify2FA() {
+  const code = getOTPValue('verify-otp-row');
+  const btn  = document.getElementById('btn-verify-2fa');
+  const errDiv = document.getElementById('verify-error');
+  const errMsg = document.getElementById('verify-error-msg');
+  errDiv.classList.add('hidden');
+
+  if (code.length < 6) {
+    errMsg.textContent = 'Please enter all 6 digits.';
+    errDiv.classList.remove('hidden'); return;
+  }
+
+  btn.innerHTML = '<div class="spinner"></div> Verifying…'; btn.disabled = true;
+  await new Promise(r => setTimeout(r, 500));
+
+  const user = USERS[state.pendingEmail];
+  const ok = await verifyTOTP(user.secret, code);
+
+  if (!ok) {
+    btn.innerHTML = 'Verify and sign in'; btn.disabled = false;
+    errMsg.textContent = 'Code incorrect or expired. Your authenticator code refreshes every 30 seconds — try again.';
+    errDiv.classList.remove('hidden');
+    initOTPInputs('verify-otp-row');
+    return;
+  }
+
+  btn.innerHTML = 'Verify and sign in'; btn.disabled = false;
+  completeLogin();
+}
+
+function backToLogin() {
+  state.pendingEmail = null;
+  document.getElementById('email').value = '';
+  document.getElementById('password').value = '';
+  document.getElementById('login-error').classList.add('hidden');
+  showAuthStep('step-login');
+}
+
+function completeLogin() {
+  const user = USERS[state.pendingEmail];
+  state.currentUser = { email: state.pendingEmail, ...user };
+  state.pendingEmail = null;
+
+  // Switch to app shell
+  document.getElementById('auth-shell').classList.add('hidden');
+  document.getElementById('app-shell').classList.remove('hidden');
+
+  document.getElementById('nav-user').textContent = user.name.split(' ')[0] + ' · ' + user.role;
+  document.getElementById('nav-facility').textContent = user.facility;
+
+  // Log entry
+  state.logs.unshift({ time: new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),
+    text: `Signed in: ${user.name} (${user.role})`, tag:'2FA verified · Session started', red:false });
+
+  showScreen('home');
+}
+
+function doLogout() {
+  state.currentUser = null;
+  state.selectedSymptoms.clear();
+  state.triageResult = null;
+  document.getElementById('app-shell').classList.add('hidden');
+  document.getElementById('auth-shell').classList.remove('hidden');
+  // Reset all 2FA flags so demo can re-test setup flow
+  Object.values(USERS).forEach(u => { u.tfa = false; u.secret = null; });
+  document.getElementById('email').value = '';
+  document.getElementById('password').value = '';
+  document.getElementById('login-error').classList.add('hidden');
+  showAuthStep('step-login');
+}
+
+/* ════════════════════════════════════════════════════════════
+   SCREENS
+════════════════════════════════════════════════════════════ */
+function showScreen(name) {
+  document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
+  const bnav = document.getElementById('bnav-' + name);
+  if (bnav) bnav.classList.add('active');
+  const mc = document.getElementById('main-content');
+  const render = { home, triage, medicines, counsel, profile };
+  mc.innerHTML = '';
+  mc.scrollTop = 0;
+  render[name]();
+}
+
+/* ── HOME ───────────────────────────────────────────────────── */
+function home() {
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-num" style="color:var(--teal-700)">42</div><div class="stat-lbl">Conditions</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--red-600)">31</div><div class="stat-lbl">OTC Medicines</div></div>
+      <div class="stat-card"><div class="stat-num">${state.logs.length}</div><div class="stat-lbl">Today</div></div>
+    </div>
+    <div class="alert-banner">⚠️&nbsp; <span><strong>Cholera season alert:</strong> Recommend ORS for all diarrhoea presentations. Do not dispense antibiotics OTC.</span></div>
+    <div class="section-label">Quick symptom triage</div>
+    <div class="chip-grid" id="home-chips"></div>
+    <button class="btn btn-primary" onclick="showScreen('triage')">Full symptom checker ↗</button>
+    <div class="section-label">Browse by body system</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px" id="sys-grid"></div>
+    <div class="refer-card">
+      <div class="refer-title">🚨 Refer immediately — do not treat OTC</div>
+      ${['Severe breathing difficulty or chest pain','High fever with confusion or stiff neck','Bloody diarrhoea or suspected cholera/typhoid','Severe dehydration','Any child under 2 years with fever or diarrhoea','Possible malaria — test or refer immediately','Pregnancy complications or vaginal bleeding'].map(r=>`<div class="refer-item"><span>›</span>${r}</div>`).join('')}
+    </div>
+    <div class="disclaimer">⚕️ DispensaLink ZW supports dispensary assistants but does not replace a licensed pharmacist or prescriber. Always escalate when in doubt. Logged in as <strong>${state.currentUser.name}</strong> · 2FA verified.</div>
+  `;
+  // Home chips
+  const homeSymptoms = [['🌡️','fever'],['🫁','cough'],['💧','diarrhoea'],['🧠','headache'],['🫣','sore throat'],['🔥','heartburn'],['🔴','skin rash'],['👃','nasal congestion']];
+  const chipGrid = mc.querySelector('#home-chips');
+  homeSymptoms.forEach(([e,s]) => {
+    const c = document.createElement('button');
+    c.className = 'chip' + (state.selectedSymptoms.has(s) ? ' sel' : '');
+    c.innerHTML = `${e} ${s}`;
+    c.onclick = () => { state.selectedSymptoms.has(s) ? state.selectedSymptoms.delete(s) : state.selectedSymptoms.add(s); home(); };
+    chipGrid.appendChild(c);
+  });
+  // System grid
+  const systems = [['🩺','Pain & Fever'],['🫁','Respiratory'],['💧','GI & Hydration'],['🔴','Skin & Topical'],['👁️','Eye & Mouth'],['🌿','Allergy & ENT']];
+  const sg = mc.querySelector('#sys-grid');
+  systems.forEach(([e,n]) => {
+    sg.innerHTML += `<div class="card card-pad" style="cursor:pointer;display:flex;gap:10px;align-items:center" onclick="showScreen('medicines')">
+      <span style="font-size:22px">${e}</span><span style="font-size:0.875rem;font-weight:600">${n}</span></div>`;
+  });
+}
+
+/* ── TRIAGE ─────────────────────────────────────────────────── */
+function triage() {
+  const mc = document.getElementById('main-content');
+  const allSymptoms = [['🌡️','fever'],['🫁','cough'],['💧','diarrhoea'],['🧠','headache'],['🫣','sore throat'],['👃','nasal congestion'],['🔥','heartburn'],['🔴','skin rash'],['🌿','itching'],['⬛','constipation'],['🩹','period pain'],['💊','mouth ulcer'],['👁️','eye redness'],['🍄','fungal skin'],['🐝','insect bite'],['🩹','minor wound']];
+
+  mc.innerHTML = `
+    <div class="section-label">Symptom checker</div>
+    <div class="search-bar" style="margin-bottom:10px">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="sym-search" placeholder="Search symptoms…" oninput="filterSymptoms(this.value)" />
+    </div>
+    <p style="font-size:0.8rem;color:var(--gray-500);margin-bottom:10px">Select all symptoms the patient has:</p>
+    <div class="chip-grid" id="sym-chips"></div>
+    <div style="margin:12px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:0.8rem;font-weight:500;color:var(--gray-600)">Age group:</span>
+      ${['Infant <2yr','Child 2–12','Adult','Elderly 70+'].map((a,i)=>`<button id="ag${i}" class="fpill${i===2?' active':''}" onclick="setAge(${i},this)">${a}</button>`).join('')}
+    </div>
+    <div id="preg-row" style="display:flex;gap:8px;margin-bottom:14px">
+      <button id="btn-preg" class="fpill" onclick="toggleFlag('preg',this)">🤰 Pregnant</button>
+      <button id="btn-bf"   class="fpill" onclick="toggleFlag('bf',this)">🍼 Breastfeeding</button>
+    </div>
+    <div style="margin-bottom:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:0.8rem;font-weight:500;color:var(--gray-600)">Duration:</span>
+      ${[['1d',1],['3d',3],['7d',7],['14d',14]].map(([l,v])=>`<button class="fpill" onclick="setDuration(${v},this)">${l}</button>`).join('')}
+    </div>
+    <button class="btn btn-primary" id="btn-analyse" onclick="runTriage()">Analyse symptoms</button>
+    <div id="triage-result" style="margin-top:16px"></div>
+    <div class="disclaimer" style="margin-top:8px">This triage is decision-support only. Always escalate when in doubt.</div>
+  `;
+
+  state._age = 'adult'; state._preg = false; state._bf = false; state._dur = null;
+  renderSymptomChips(allSymptoms, mc.querySelector('#sym-chips'));
+  updateAnalyseBtn();
+}
+
+window._triageSymptoms = [['🌡️','fever'],['🫁','cough'],['💧','diarrhoea'],['🧠','headache'],['🫣','sore throat'],['👃','nasal congestion'],['🔥','heartburn'],['🔴','skin rash'],['🌿','itching'],['⬛','constipation'],['🩹','period pain'],['💊','mouth ulcer'],['👁️','eye redness'],['🍄','fungal skin'],['🐝','insect bite'],['🩹','minor wound']];
+
+function renderSymptomChips(list, container) {
+  container.innerHTML = '';
+  list.forEach(([e,s]) => {
+    const c = document.createElement('button');
+    c.className = 'chip' + (state.selectedSymptoms.has(s) ? ' sel' : '');
+    c.innerHTML = `${e} ${s}`;
+    c.dataset.sym = s;
+    c.onclick = () => {
+      state.selectedSymptoms.has(s) ? state.selectedSymptoms.delete(s) : state.selectedSymptoms.add(s);
+      c.classList.toggle('sel', state.selectedSymptoms.has(s));
+      updateAnalyseBtn();
+    };
+    container.appendChild(c);
+  });
+}
+
+function filterSymptoms(v) {
+  const filtered = window._triageSymptoms.filter(([,s]) => s.includes(v.toLowerCase()));
+  renderSymptomChips(filtered, document.getElementById('sym-chips'));
+}
+function setAge(i, btn) {
+  document.querySelectorAll('[id^="ag"]').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  state._age = ['infant','child','adult','elderly'][i];
+}
+function toggleFlag(k, btn) {
+  state['_'+k] = !state['_'+k];
+  btn.classList.toggle('active', state['_'+k]);
+}
+function setDuration(v, btn) {
+  if (state._dur === v) { state._dur = null; btn.classList.remove('active'); }
+  else {
+    document.querySelectorAll('[onclick^="setDuration"]').forEach(b=>b.classList.remove('active'));
+    state._dur = v; btn.classList.add('active');
+  }
+}
+function updateAnalyseBtn() {
+  const btn = document.getElementById('btn-analyse');
+  if (!btn) return;
+  const n = state.selectedSymptoms.size;
+  btn.textContent = n === 0 ? 'Select at least one symptom' : `Analyse ${n} symptom${n>1?'s':''} ↗`;
+  btn.disabled = n === 0;
+}
+
+async function runTriage() {
+  if (state.selectedSymptoms.size === 0) return;
+  const syms = [...state.selectedSymptoms];
+  const symsLow = syms.map(s=>s.toLowerCase());
+
+  // Safety engine
+  let result = 'self_care', flags = [], reason = null;
+  const emerg = EMERGENCY_SIGNS.some(es => symsLow.some(s=>s.includes(es)));
+  if (emerg) { result='emergency'; flags=['emergency_danger_sign']; reason='Emergency danger sign detected. Seek immediate medical care.'; }
+  else if (state._age==='infant' && (symsLow.includes('fever')||symsLow.includes('diarrhoea'))) {
+    result='urgent'; flags=['infant_fever_diarrhoea']; reason='Infants with fever or diarrhoea require urgent clinical assessment.';
+  } else if (state._dur) {
+    for (const [sym, max] of Object.entries(DURATION_LIMITS)) {
+      if (symsLow.some(s=>s.includes(sym)) && state._dur > max) {
+        result='urgent'; flags.push(`duration_${sym}`);
+        reason=`${sym} lasting more than ${max} days requires clinical review.`; break;
+      }
+    }
+  }
+  if (result==='self_care') {
+    if (state._preg) flags.push('pregnancy_caution');
+    if (state._bf)   flags.push('lactation_caution');
+    if (flags.length) result = 'pharmacist';
+  }
+
+  const recs = [];
+  if (result==='self_care') {
+    syms.forEach(s=>{ (TRIAGE_MEDS[s]||[]).forEach(m=>{ if(!recs.includes(m)) recs.push(m); }); });
+  }
+
+  // Log it
+  state.logs.unshift({
+    time: new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),
+    text: `Symptoms: ${syms.join(', ')} → ${result.replace('_',' ')}`,
+    tag: result==='self_care' ? 'OTC · Counselling recommended' : '⚠ Referral logged',
+    red: result==='urgent'||result==='emergency',
+  });
+
+  const colors = { self_care:'self-care', pharmacist:'pharmacist', urgent:'urgent', emergency:'emergency' };
+  const icons  = { self_care:'✅', pharmacist:'⚠️', urgent:'🚨', emergency:'🆘' };
+  const titles = { self_care:'OTC Self-Care Appropriate', pharmacist:'Pharmacist Review Needed', urgent:'Urgent Referral Required', emergency:'EMERGENCY — Refer Now' };
+  const subs   = {
+    self_care:'This presentation can be managed with over-the-counter medicines.',
+    pharmacist:'One or more cautions identified. Consult a pharmacist before dispensing.',
+    urgent: reason || 'Clinical assessment needed within a few hours.',
+    emergency: reason || 'Danger signs detected. Send to emergency care immediately.',
+  };
+
+  const div = document.getElementById('triage-result');
+  div.innerHTML = `
+    <div class="result-card ${colors[result]}">
+      <div class="result-title">${icons[result]} ${titles[result]}</div>
+      <div class="result-sub">${subs[result]}</div>
+      <div class="flag-row">
+        ${syms.map(s=>`<span class="flag flag-teal">${s}</span>`).join('')}
+        ${flags.map(f=>`<span class="flag flag-${result==='emergency'||result==='urgent'?'red':'amber'}">${f.replace(/_/g,' ')}</span>`).join('')}
+      </div>
+      ${recs.length ? `<div class="result-meds">${recs.map(r=>`<div class="result-med-row">${r}</div>`).join('')}</div>` : ''}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+      <button class="btn btn-primary" style="flex:1;min-width:140px" onclick="showScreen('counsel')">View counselling scripts</button>
+      <button class="btn btn-ghost"   style="flex:1;min-width:120px" onclick="showScreen('medicines')">Browse medicines</button>
+    </div>
+  `;
+  div.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+/* ── MEDICINES ──────────────────────────────────────────────── */
+function medicines() {
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <div class="search-bar"><span class="search-icon">🔍</span>
+      <input type="text" id="drug-search" placeholder="Search medicines or indications…" value="${state.drugSearch}" oninput="state.drugSearch=this.value;renderDrugs()" />
+    </div>
+    <div class="filter-row" id="drug-filters">
+      ${[['all','All'],['analgesic','Analgesics'],['antihistamine','Antihistamines'],['GI','GI'],['antifungal','Antifungals'],['topical','Topical'],['respiratory','Respiratory'],['vitamin','Vitamins']].map(([v,l])=>`<button class="fpill${state.drugFilter===v?' active':''}" onclick="state.drugFilter='${v}';renderDrugs()">${l}</button>`).join('')}
+    </div>
+    <div id="drug-list"></div>
+    <div class="disclaimer">Only OTC-appropriate products in Zimbabwe are shown. Consult a pharmacist for prescription queries.</div>
+  `;
+  renderDrugs();
+}
+
+function renderDrugs() {
+  const s = state.drugSearch.toLowerCase();
+  const f = state.drugFilter;
+  const list = MEDICINES.filter(m =>
+    (f==='all' || m.cat===f) &&
+    (!s || m.name.toLowerCase().includes(s) || m.brands.toLowerCase().includes(s) || m.use.toLowerCase().includes(s))
+  );
+  // Update filter pill active state
+  document.querySelectorAll('.filter-row .fpill').forEach(p=>{
+    const v = p.getAttribute('onclick').match(/'([^']+)'/)?.[1];
+    p.classList.toggle('active', v === state.drugFilter);
+  });
+  const div = document.getElementById('drug-list');
+  if (!div) return;
+  div.innerHTML = list.map(m => `
+    <div class="med-card" onclick="toggleDrug('${m.id}')">
+      <div class="med-row">
+        <div class="med-icon" style="background:${m.bg}">${m.icon}</div>
+        <div style="flex:1">
+          <div class="med-name">${m.name}</div>
+          <div class="med-brand">${m.brands}</div>
+        </div>
+        <span class="med-cat" style="background:${m.bg};color:${m.tc}">${m.cat}</span>
+      </div>
+      <div class="med-detail" id="med-${m.id}">
+        <div class="detail-row"><span class="detail-lbl">Use</span><span>${m.use}</span></div>
+        <div class="detail-row"><span class="detail-lbl">Adult dose</span><span>${m.adult}</span></div>
+        <div class="detail-row"><span class="detail-lbl">Child note</span><span>${m.child}</span></div>
+        <div class="detail-row"><span class="detail-lbl" style="color:var(--amber-500)">Cautions</span><span style="color:var(--amber-700)">${m.contra}</span></div>
+        <div class="detail-row"><span class="detail-lbl">Side effects</span><span>${m.se}</span></div>
+        <div class="detail-row"><span class="detail-lbl" style="color:var(--red-600)">Interactions</span><span style="color:var(--red-800)">${m.interact}</span></div>
+        <div class="detail-row"><span class="detail-lbl">Refer if</span><span>${m.refer}</span></div>
+      </div>
+    </div>
+  `).join('') || '<p style="color:var(--gray-500);font-size:0.875rem;padding:12px 0">No medicines match your search.</p>';
+  if (state.openDrugId) {
+    const el = document.getElementById('med-'+state.openDrugId);
+    if (el) el.classList.add('open');
+  }
+}
+
+function toggleDrug(id) {
+  const el = document.getElementById('med-'+id);
+  if (!el) return;
+  const wasOpen = el.classList.contains('open');
+  document.querySelectorAll('.med-detail.open').forEach(d=>d.classList.remove('open'));
+  if (!wasOpen) { el.classList.add('open'); state.openDrugId = id; }
+  else state.openDrugId = null;
+}
+
+/* ── COUNSEL ────────────────────────────────────────────────── */
+function counsel() {
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <div class="section-label">Counselling scripts</div>
+    ${COUNSELLING.map(c=>`
+      <div class="counsel-card">
+        <div class="counsel-head">
+          <div class="counsel-icon">${c.icon}</div>
+          <div class="counsel-title">${c.title}</div>
+        </div>
+        ${c.pts.map(p=>`<div class="counsel-pt"><div class="counsel-dot"></div><span>${p}</span></div>`).join('')}
+      </div>
+    `).join('')}
+    <div class="refer-card">
+      <div class="refer-title">🤰 Pregnancy & breastfeeding — caution list</div>
+      <div class="refer-item"><span>✓</span> Generally safe: Paracetamol (standard doses), ORS, saline nasal spray</div>
+      <div class="refer-item"><span>✗</span> Avoid: Ibuprofen (esp. 3rd trimester), aspirin, oral decongestants</div>
+      <div class="refer-item"><span>✗</span> Avoid: Codeine-containing products while breastfeeding</div>
+      <div class="refer-item"><span>?</span> Check with pharmacist: Antihistamines, laxatives, antifungals</div>
+    </div>
+  `;
+}
+
+/* ── PROFILE ────────────────────────────────────────────────── */
+function profile() {
+  const u = state.currentUser;
+  const mc = document.getElementById('main-content');
+  mc.innerHTML = `
+    <div class="profile-card">
+      <div class="profile-avatar">👤</div>
+      <div class="profile-name">${u.name}</div>
+      <div class="profile-role">${u.role}</div>
+      <div class="profile-email">${u.email}</div>
+    </div>
+
+    <div class="section-label">Account details</div>
+    <div class="card">
+      <div class="info-row"><span class="info-lbl">Name</span><span class="info-val">${u.name}</span></div>
+      <div class="info-row"><span class="info-lbl">Email</span><span class="info-val">${u.email}</span></div>
+      <div class="info-row"><span class="info-lbl">Role</span><span class="info-val">${u.role}</span></div>
+      <div class="info-row"><span class="info-lbl">Facility</span><span class="info-val">${u.facility}</span></div>
+      <div class="info-row">
+        <span class="info-lbl">2-Factor Auth</span>
+        <span class="tfa-badge enabled">🔐 Enabled</span>
+      </div>
+      <div class="info-row"><span class="info-lbl">Session</span><span class="info-val green">Active · 2FA verified</span></div>
+    </div>
+
+    <div class="section-label">Security</div>
+    <div class="card">
+      <div class="info-row"><span class="info-lbl">Last sign-in</span><span class="info-val">${new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})}</span></div>
+      <div class="info-row"><span class="info-lbl">2FA method</span><span class="info-val">TOTP (RFC 6238) · 30s window</span></div>
+      <div class="info-row"><span class="info-lbl">Auth app</span><span class="info-val">Google Authenticator / Authy</span></div>
+    </div>
+
+    <div class="section-label">Today's consultation log</div>
+    <div class="card card-pad">
+      ${state.logs.slice(0,8).map(l=>`
+        <div class="log-item">
+          <div class="log-time">${l.time}</div>
+          <div>
+            <div class="log-text">${l.text}</div>
+            <div class="log-tag" style="${l.red?'color:var(--red-600)':''}">${l.tag}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div style="margin-top:14px">
+      <button class="btn btn-danger" onclick="doLogout()">Sign out of DispensaLink ZW</button>
+    </div>
+    <div class="disclaimer" style="margin-top:10px">All consultations are timestamped and retained for 12 months for pharmacy audit. This app is decision-support only and does not replace a licensed pharmacist.</div>
+  `;
+}
+</script>
+</body>
+</html>
